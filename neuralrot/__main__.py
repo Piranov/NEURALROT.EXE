@@ -12,11 +12,11 @@ from contextlib import closing
 from dataclasses import replace
 from pathlib import Path
 
-from .backend import BackendError, ModelMissing, Ollama
+from .backend import BackendError, ModelMissing, Ollama, ServerUnavailable
 from .display import with_terminal
 from .engine import Dialogue, live
 from .performances import procedural_live, reveal_morse
-from .settings import CONFIG, ROOT, STATE, load_settings, load_theme, theme_paths
+from .settings import CONFIG, ROOT, STATE, WINDOWS, load_settings, load_theme, theme_paths
 from .spectrum import spectrum_live
 from .text import clean, inline
 from .transcript import Archive, new_id
@@ -102,10 +102,13 @@ def run_session(theme, settings, archive, session, retained, args):
     backend = None
     if theme.backend_policy == "required":
         backend = Ollama(settings)
+        backend.require_windows_server()
     elif theme.backend_policy == "optional" and settings.model_assist:
         try:
-            backend = Ollama(settings)
-        except ValueError as error:
+            candidate = Ollama(settings)
+            candidate.require_windows_server()
+            backend = candidate
+        except (ValueError, ServerUnavailable) as error:
             if args.debug:
                 print(f"neuralrot: {inline(str(error))}", file=sys.stderr, flush=True)
     dwell = (theme.dwell_seconds or settings.rotation_seconds) if settings.rotation_seconds else float("inf")
@@ -141,6 +144,10 @@ def run_session(theme, settings, archive, session, retained, args):
 
 
 def main():
+    if WINDOWS:
+        for stream in (sys.stdout, sys.stderr):
+            if hasattr(stream, "reconfigure"):
+                stream.reconfigure(encoding="utf-8")
     cli = parser()
     args = cli.parse_args()
     if args.turns < 0 or not 0.01 <= args.speed <= 1000:
@@ -150,8 +157,9 @@ def main():
     if args.random_theme and (args.theme or args.resume or args.replay or args.pull or args.diagnostics
                               or args.list_themes or args.list_sessions or args.config):
         cli.error("--random-theme requires a new live session without --theme")
-    for signum in (signal.SIGTERM, signal.SIGHUP):
-        signal.signal(signum, stop)
+    for signum in (signal.SIGTERM, getattr(signal, "SIGHUP", None)):
+        if signum is not None:
+            signal.signal(signum, stop)
     try:
         if args.config:
             print(CONFIG)
@@ -167,7 +175,8 @@ def main():
                      "rotation_seconds": args.rotate, "model_assist": True if args.model_assist else None}
         settings = load_settings(args.settings, **overrides)
         if args.pull:
-            settings.endpoint = ""
+            if not WINDOWS:
+                settings.endpoint = ""
             Ollama(settings).pull()
             return 0
         archive = Archive(args.state_dir, settings)
@@ -219,7 +228,10 @@ def main():
                 overrides["theme"] = last["theme"]["id"]
                 if last["model"] != "procedural":
                     overrides["model"] = args.model or last["model"]
-            offline = not (settings.endpoint or shutil.which("ollama"))
+            if WINDOWS and (args.random_theme or settings.rotation_seconds):
+                offline = not Ollama(settings).available()
+            else:
+                offline = not (settings.endpoint or shutil.which("ollama"))
             if args.random_theme:
                 theme = pick_theme(offline=offline)
             else:
@@ -229,7 +241,7 @@ def main():
                                          **(overrides | {"theme": theme.id}))
                 try:
                     run_session(theme, settings, archive, session, retained, args)
-                except ModelMissing:
+                except (ModelMissing, ServerUnavailable):
                     if not settings.rotation_seconds:
                         raise
                     offline = True

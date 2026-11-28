@@ -11,10 +11,11 @@ import time
 from contextlib import closing
 from urllib.parse import urlsplit
 
-from .settings import MODELS
+from .settings import MODELS, WINDOWS
 
 MAX_LINE = 65536
 MAX_REPLY = 2400
+WINDOWS_ENDPOINT = "http://127.0.0.1:11434"
 # Install the death signal before exec without using preexec_fn in a threaded app.
 PARENT_GUARD = """
 import ctypes, os, signal, sys
@@ -33,12 +34,17 @@ class ModelMissing(BackendError):
     pass
 
 
+class ServerUnavailable(BackendError):
+    pass
+
+
 class Ollama:
     def __init__(self, settings):
         self.settings = settings
         self.stats = {}
         self.process = None
-        self.address = self.parse_endpoint(settings.endpoint) if settings.endpoint else None
+        endpoint = settings.endpoint or (WINDOWS_ENDPOINT if WINDOWS else "")
+        self.address = self.parse_endpoint(endpoint) if endpoint else None
         self.private = self.address is None
         self.executable = shutil.which("ollama") if self.private else None
         if self.private and self.executable is None:
@@ -56,6 +62,22 @@ class Ollama:
                 or url.query or url.fragment):
             raise ValueError("endpoint must be a loopback HTTP URL")
         return ("127.0.0.1" if host == "localhost" else host, url.port or 80)
+
+    def available(self, timeout=0.5):
+        client = http.client.HTTPConnection(*self.address, timeout=timeout)
+        try:
+            client.request("GET", "/api/version")
+            with client.getresponse() as response:
+                return response.status == 200
+        except (OSError, http.client.HTTPException):
+            return False
+        finally:
+            client.close()
+
+    def require_windows_server(self):
+        if WINDOWS and not self.available():
+            host, port = self.address
+            raise ServerUnavailable(f"Ollama is unavailable at {host}:{port}. Start Ollama for Windows and try again.")
 
     def start(self):
         if not self.private or (self.process is not None and self.process.poll() is None):
@@ -108,16 +130,8 @@ class Ollama:
         while time.monotonic() < deadline:
             if process is None or process.poll() is not None:
                 break
-            conn = http.client.HTTPConnection(*self.address, timeout=0.4)
-            try:
-                conn.request("GET", "/api/version")
-                with conn.getresponse() as response:
-                    if response.status == 200 and process.poll() is None:
-                        return
-            except (OSError, http.client.HTTPException):
-                pass
-            finally:
-                conn.close()
+            if self.available(0.4) and process.poll() is None:
+                return
             time.sleep(0.12)
         raise BackendError("private Ollama did not start")
 
@@ -203,6 +217,7 @@ class Ollama:
         raise BackendError("carrier dropped before end of turn")
 
     def pull(self):
+        self.require_windows_server()
         self.start()
         try:
             self.ready()

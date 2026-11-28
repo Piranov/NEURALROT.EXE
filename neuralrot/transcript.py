@@ -1,5 +1,6 @@
-import fcntl
+import errno
 import json
+import os
 import re
 import uuid
 from contextlib import contextmanager
@@ -7,8 +8,24 @@ from datetime import datetime, timezone
 
 from .art import valid_spec
 from .protocol import FORMATS
-from .settings import PERFORMANCES
+from .settings import PERFORMANCES, WINDOWS
 from .spectrum import valid_frame
+
+if WINDOWS:
+    import ctypes
+    import msvcrt
+    from ctypes import wintypes
+
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    create_file = kernel32.CreateFileW
+    create_file.argtypes = (wintypes.LPCWSTR, wintypes.DWORD, wintypes.DWORD, wintypes.LPVOID,
+                            wintypes.DWORD, wintypes.DWORD, wintypes.HANDLE)
+    create_file.restype = wintypes.HANDLE
+    close_handle = kernel32.CloseHandle
+    close_handle.argtypes = (wintypes.HANDLE,)
+    close_handle.restype = wintypes.BOOL
+else:
+    import fcntl
 
 SESSION_ID = re.compile(r"\d{8}T\d{6}Z-[0-9a-f]{6}")
 SEGMENT_FILE = re.compile(SESSION_ID.pattern + r"\.\d{12,}\.jsonl")
@@ -17,6 +34,37 @@ MAX_RECORD = 32768
 
 def new_id():
     return f"{datetime.now(timezone.utc):%Y%m%dT%H%M%SZ}-{uuid.uuid4().hex[:6]}"
+
+
+def lock_writer(handle):
+    if not WINDOWS:
+        fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        return
+    handle.seek(0)
+    try:
+        msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
+    except OSError as error:
+        if error.errno in (errno.EACCES, errno.EAGAIN, errno.EDEADLK):
+            raise BlockingIOError from error
+        raise
+
+
+def open_segment(path):
+    if not WINDOWS:
+        return path.open("rb")
+    # A replay reader shares deletes so the writer can rotate its segment.
+    generic_read = 0x80000000
+    share_read_write_delete = 7
+    open_existing = 3
+    handle = create_file(str(path), generic_read, share_read_write_delete, None, open_existing, 0, None)
+    if handle == ctypes.c_void_p(-1).value:
+        raise ctypes.WinError(ctypes.get_last_error())
+    try:
+        descriptor = msvcrt.open_osfhandle(handle, os.O_RDONLY | os.O_BINARY)
+    except OSError:
+        close_handle(handle)
+        raise
+    return os.fdopen(descriptor, "rb")
 
 
 def valid(record, session):
@@ -109,9 +157,9 @@ class Archive:
 
     @contextmanager
     def writer(self):
-        with (self.directory / ".writer.lock").open("a") as handle:
+        with (self.directory / ".writer.lock").open("a+b") as handle:
             try:
-                fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                lock_writer(handle)
             except BlockingIOError as error:
                 raise ValueError("another NEURALROT session is already generating in this state directory") from error
             self.current = None
@@ -136,7 +184,7 @@ class Archive:
             raise ValueError("invalid session ID; see --list-sessions")
         for path in self.segments(session):
             try:
-                handle = path.open("rb")
+                handle = open_segment(path)
             except FileNotFoundError:
                 continue
             with handle:

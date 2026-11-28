@@ -1,5 +1,6 @@
 import os
 import re
+import sys
 import tomllib
 from dataclasses import dataclass, field, fields
 from pathlib import Path
@@ -9,9 +10,21 @@ from .art import GENERATORS
 from .protocol import FORMATS, METRICS
 
 ROOT = Path(__file__).resolve().parent.parent
-CONFIG_DIR = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "neuralrot"
+WINDOWS = sys.platform == "win32"
+if WINDOWS:
+    appdata = Path(os.environ.get("APPDATA", Path.home() / "AppData" / "Roaming"))
+    local_appdata = Path(os.environ.get("LOCALAPPDATA", Path.home() / "AppData" / "Local"))
+    default_config = appdata
+    default_state = local_appdata
+else:
+    default_config = Path.home() / ".config"
+    default_state = Path.home() / ".local/state"
+
+CONFIG_DIR = Path(os.environ.get("XDG_CONFIG_HOME", default_config)) / "neuralrot"
 CONFIG = CONFIG_DIR / "config.toml"
-STATE = Path(os.environ.get("XDG_STATE_HOME", Path.home() / ".local/state")) / "neuralrot"
+STATE = Path(os.environ.get("XDG_STATE_HOME", default_state)) / "neuralrot"
+if WINDOWS:
+    STATE /= "recordings"
 MODELS = ROOT / ".runtime/models"
 SLUG = re.compile(r"[a-z0-9][a-z0-9-]{0,31}")
 MODEL_ID = re.compile(r"[a-zA-Z0-9][a-zA-Z0-9_./:-]{0,127}")

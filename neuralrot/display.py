@@ -175,29 +175,32 @@ class Terminal:
         self.noise_until = 0
         self.dirty = True
         self.next_draw = 0
-        curses.set_escdelay(45)
+        if hasattr(curses, "set_escdelay"):
+            curses.set_escdelay(45)
         try:
             self.old_cursor = curses.curs_set(0)
         except curses.error:
             self.old_cursor = None
         if curses.has_colors():
             try:
-                curses.use_default_colors()
+                if hasattr(curses, "use_default_colors"):
+                    curses.use_default_colors()
                 background = art.get("background", -1)
                 if background >= curses.COLORS:
                     background = -1
+                color_background = background if background >= 0 or hasattr(curses, "use_default_colors") else curses.COLOR_BLACK
                 for index, color in enumerate(art["palette"], start=1):
                     fallback = ((2, 2, 2) if art["id"] == "phosphor" else
                                 (3, 3, 3) if art["id"] == "kombinat" else
                                 (6, 7, 4) if art["id"] == "siglost" else (5, 6, 4))
                     color = color if color < curses.COLORS else fallback[index - 1]
-                    curses.init_pair(index, color, background)
+                    curses.init_pair(index, color, color_background)
                     self.colors[index - 1] = curses.color_pair(index)
                 if background >= 0:
                     window.bkgd(" ", self.colors[-1])
                 if self.performance == "spectrum" and curses.COLORS >= 256:
                     for index, color in enumerate(PALETTE, 4):
-                        curses.init_pair(index, color, background)
+                        curses.init_pair(index, color, color_background)
                         self.spectrum_colors[index - 4] = curses.color_pair(index)
             except curses.error:
                 pass
@@ -306,7 +309,7 @@ class Terminal:
             return
         if key == curses.KEY_RESIZE:
             self.dirty = True
-        elif key != curses.KEY_MOUSE and (self.mode == "screensaver" or key in ("q", "Q", "\x1b")):
+        elif key != curses.KEY_MOUSE and (self.mode == "screensaver" or key in ("q", "Q", "\x1b", "\x03")):
             raise KeyboardInterrupt
         elif key in ("f", "F") and self.mode != "replay":
             self.fracture = True

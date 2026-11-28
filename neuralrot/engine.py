@@ -11,6 +11,7 @@ from .art import plate
 from .backend import BackendError, MAX_REPLY, ModelMissing
 from .protocol import FORMATS
 from .rot import RotEngine
+from .settings import WINDOWS
 from .text import clean, seal_signatures
 from .worlds import make_world
 
@@ -300,7 +301,8 @@ def live(backend, dialogue, archive, view, session, turns, deadline=float("inf")
         ended = time.monotonic()
         idle = (ended - began) * (1 / settings.duty_cycle - 1)
         if event == "missing":
-            remedy = (f"run neuralrot --pull --model {settings.model}" if not settings.endpoint
+            launcher = "NEURALROT.EXE" if WINDOWS else "neuralrot"
+            remedy = (f"run {launcher} --pull --model {settings.model}" if not settings.endpoint or WINDOWS
                       else "install the model on the configured loopback backend")
             raise ModelMissing(f"{value}; {remedy}")
         if event == "error":

@@ -10,15 +10,43 @@ There are **21 channels**. The [Psychotic Channel Pack guide](docs/channel-pack/
 
 | Platform | What works today |
 | --- | --- |
+| Native Windows x64 | Runs from PowerShell or Windows Terminal using the native `NEURALROT.exe` build. The bundle includes Python. Model-driven channels use the local Ollama for Windows app. |
 | Linux and Windows via WSL2 | Tested. Run the app inside Linux, including when you open it through Windows Terminal or PowerShell. |
-| Native Windows | A port is still needed. The current app uses Unix terminal handling, file locks, and process management. |
 | macOS | Experimental and untested. The procedural channels can be tried with `python3 -m neuralrot`. Live model channels need a separately running Ollama server because the bundled server launcher uses Linux-specific process management. |
 
-`NEURALROT.EXE` is the project name. The current launcher is a Python script.
+## Native Windows quick start
 
-## 1. Start your first session
+Open PowerShell inside the Windows bundle folder. Keep `NEURALROT.exe` next to its `_internal` folder. Start with a procedural channel to try the app without downloading a model.
 
-**On Windows**, open PowerShell as administrator and run `wsl --install` if you need WSL. Restart if prompted, then open your Linux distribution from Windows Terminal. The commands below go in that Linux shell. [Microsoft’s WSL setup guide](https://learn.microsoft.com/en-us/windows/wsl/install)
+```powershell
+.\NEURALROT.exe --theme spectrum-eternal
+```
+
+Press **Q** to quit. To try a model-driven channel, start [Ollama for Windows](https://docs.ollama.com/windows). Then download the model once and launch the app.
+
+```powershell
+.\NEURALROT.exe --pull
+.\NEURALROT.exe --theme brainrot-maximum --screensaver
+```
+
+Windows uses the Ollama server at `127.0.0.1:11434` by default. Start the Ollama app before launching a model-driven channel. Windows reads your config from `%APPDATA%\neuralrot\config.toml` and stores recordings in `%LOCALAPPDATA%\neuralrot\recordings`. These are Windows paths. Files from a WSL installation live inside its Linux home directory.
+
+### Build the Windows bundle from source
+
+In native PowerShell, open the checkout and run these commands with Windows Python 3.11. The build uses PyInstaller and the Windows curses adapter.
+
+```powershell
+python -m venv .venv-win
+.\.venv-win\Scripts\python.exe -m pip install -r .\requirements-windows-build.txt
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\build-windows.ps1 -Python "$PWD\.venv-win\Scripts\python.exe"
+.\dist\NEURALROT\NEURALROT.exe --theme spectrum-eternal
+```
+
+You can copy the entire `dist\NEURALROT` folder to another x64 Windows machine. The `--screensaver` switch runs full-screen within the console and exits on a keystroke.
+
+## 1. Start your first Linux or WSL session
+
+**For the WSL option on Windows**, open PowerShell as administrator and run `wsl --install` if you need WSL. Restart if prompted, then open your Linux distribution from Windows Terminal. The commands below go in that Linux shell. [Microsoft’s WSL setup guide](https://learn.microsoft.com/en-us/windows/wsl/install)
 
 **In Linux or WSL**, you need Git and Python 3.11 or newer with curses. To try the waterfall first, run these commands one at a time.
 
@@ -68,7 +96,7 @@ Then point NEURALROT at that running server.
 python3 -m neuralrot --theme dead-bbs --settings ./local-ollama.toml
 ```
 
-Run the examples below from inside the checkout. On macOS, use `python3 -m neuralrot` in place of `./bin/neuralrot` and include the server settings for model-driven channels.
+Run the examples below from inside the checkout. On Windows, use `.\NEURALROT.exe` in place of `./bin/neuralrot` from your bundle folder. On macOS, use `python3 -m neuralrot` and include the server settings for model-driven channels.
 
 ## 2. Pick something to watch
 
@@ -139,7 +167,7 @@ Once you’ve run a live session long enough for a reply, you can revisit it.
 - **Resume** starts generating new replies from where that recording left off.
 - **`--speed` only changes replay.** Use the fast preset above for a live session.
 
-Replace `latest` with an ID from `--list-sessions` to pick a specific recording. Recordings live in `~/.local/state/neuralrot/` by default. Replay runs offline.
+Replace `latest` with an ID from `--list-sessions` to pick a specific recording. On Linux and WSL, recordings live in `~/.local/state/neuralrot/` by default. On Windows, they live in `%LOCALAPPDATA%\neuralrot\recordings`. Replay runs offline.
 
 ## How it works
 
@@ -167,6 +195,6 @@ NEURALROT works in a normal tmux pane. The optional [tmux binding](contrib/neura
 
 ## Tests and license
 
-Run `/usr/bin/python3 -m unittest discover -s tests -v` from the checkout to run the tests.
+On Linux or WSL, run `/usr/bin/python3 -m unittest discover -s tests -v` from the checkout. For the native Windows tests, run `.\.venv-win\Scripts\python.exe -m unittest discover -s tests -p test_windows.py -v`.
 
 Released under [CC0 1.0 Universal](LICENSE).
