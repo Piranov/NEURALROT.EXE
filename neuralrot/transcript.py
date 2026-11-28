@@ -11,6 +11,7 @@ from .dungeon import valid_status
 from .irc_channel import valid_scene as valid_irc_scene, valid_state as valid_irc_state
 from .novograd import valid_broadcast
 from .paranoia import valid_feed
+from .office import valid_office
 from .protocol import FORMATS
 from .romance import valid_scene as valid_romance_scene, valid_state as valid_romance_state
 from .shell_session import valid_scene as valid_linux_shell
@@ -102,6 +103,10 @@ def valid(record, session):
     if "linux_shell" in record or performance == "linux-shell":
         if (record["cue"] or record.get("artifact") is not None
                 or not valid_linux_shell(record.get("linux_shell"), record.get("world"), record["text"])):
+            return False
+    if "office" in record or art.get("presentation") == "office-ledger":
+        if (record["cue"] or record.get("artifact") is not None
+                or not valid_office(record.get("office"), record.get("world"))):
             return False
     if "irc" in record or performance == "irc-channel":
         scene, state = record.get("irc"), record.get("world")

@@ -134,7 +134,7 @@ def run_session(theme, settings, archive, session, retained, args):
             view.seek(retained[0]["turn"] - 1)
             for record in retained:
                 view.commit(record)
-        elif not view.interactive and (args.debug or theme.performance not in ("morse", "equations", "cats", "lost-adventure", "romance-link", "irc-channel", "linux-shell")):
+        elif not view.interactive and (args.debug or theme.presentation != "office-ledger" and theme.performance not in ("morse", "equations", "cats", "lost-adventure", "romance-link", "irc-channel", "linux-shell")):
             details = f" / {archived_model}" if args.debug else ""
             print(f"NEURALROT.EXE {inline(theme.name)} / {session}{details}", file=sys.stderr, flush=True)
         if theme.performance == "spectrum":
@@ -265,6 +265,8 @@ def main():
                 theme = load_theme(overrides["theme"] or settings.theme)
             scene_key = {"lost-adventure": "dungeon", "romance-link": "romance", "irc-channel": "irc",
                          "linux-shell": "linux_shell"}.get(theme.performance)
+            if theme.presentation == "office-ledger":
+                scene_key = "office"
             if retained and scene_key and not retained[-1].get(scene_key):
                 if args.debug:
                     print(f"{theme.name}: starting a new session from the legacy recording", file=sys.stderr)

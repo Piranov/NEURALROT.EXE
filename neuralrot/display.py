@@ -153,9 +153,13 @@ class TextView:
             title = f"[{record['turn']:06d} {label}]"
         else:
             title, text = transmission(style, record["role"], label, record["turn"], text)
+        notice = (record.get("office") or {}).get("notice", "")
+        if notice and not notice.startswith("[TICKET "):
+            print(notice, flush=True)
+            notice = ""
         if title:
             print(title, flush=True)
-        print(f"{text}\n", flush=True)
+        print(text + ("\n" + notice if notice else "") + "\n", flush=True)
         if self.debug and record["theme"].get("performance") == "morse":
             print(f"[DECODE] {inline(record['input'])}", file=sys.stderr, flush=True)
         if self.debug and record.get("dungeon") and (diagnostics := record.get("diagnostics")):
@@ -207,10 +211,11 @@ class Terminal:
         self.clock_speed = speed
         self.startup = random.Random(session).choice(STARTUP)
         self.interval = settings.typing_ms / (1000 * speed)
-        self.glitch = 0 if self.observe else settings.glitch_chance
+        self.glitch = 0 if self.observe or self.style == "office-ledger" else settings.glitch_chance
         self.colors = [0, 0, 0]
         self.entries = deque(maxlen=20)
-        if self.chrome != "bare" and self.performance not in ("novograd", "paranoia") and isinstance(art.get("seed"), str):
+        if (self.chrome != "bare" and self.style != "office-ledger" and self.performance not in ("novograd", "paranoia")
+                and isinstance(art.get("seed"), str)):
             self.entries.append(("system", inline(art["system"]), "", clean(art["seed"]), 0, self.style, (), {}))
         self.active = None
         self.count = 0
@@ -234,7 +239,8 @@ class Terminal:
                     curses.use_default_colors()
                 background = art.get("background", -1)
                 if background >= curses.COLORS:
-                    background = curses.COLOR_BLACK if self.performance in ("novograd", "paranoia", "romance-link", "irc-channel") else -1
+                    dark = self.performance in ("novograd", "paranoia", "romance-link", "irc-channel") or self.style == "office-ledger"
+                    background = curses.COLOR_BLACK if dark else -1
                 color_background = background if background >= 0 or hasattr(curses, "use_default_colors") else curses.COLOR_BLACK
                 for index, color in enumerate(art["palette"], start=1):
                     fallback = ((2, 2, 2) if art["id"] == "phosphor" else
@@ -244,6 +250,7 @@ class Terminal:
                                 (5, 6, 7) if self.performance == "romance-link" else
                                 (6, 7, 4) if self.performance == "irc-channel" else
                                 (7, 7, 7) if self.performance == "linux-shell" else
+                                (7, 7, 1) if self.style == "office-ledger" else
                                 (6, 7, 4) if art["id"] == "siglost" else (5, 6, 4))
                     color = color if color < curses.COLORS else fallback[index - 1]
                     curses.init_pair(index, color, color_background)
@@ -332,7 +339,7 @@ class Terminal:
             self.last_plan = ", ".join(map(inline, record.get("diagnostics", {})))
         if record.get("irc") and self.debug:
             self.last_plan = ", ".join(map(inline, record.get("diagnostics", {})))
-        for key in ("broadcast", "case_feed", "romance", "irc", "linux_shell"):
+        for key in ("broadcast", "case_feed", "romance", "irc", "linux_shell", "office"):
             if key in record:
                 phase = {key: record[key]}
                 break
@@ -454,6 +461,7 @@ class Terminal:
             return
 
         art = self.art
+        office = self.style == "office-ledger"
         gutter = 2 if width >= 28 else 0
         rail = width - 1
         separator = {"radio": "━", "state-radio": "━", "fragments": "▓", "dialogue": "·", "research": "┄",
@@ -463,7 +471,7 @@ class Terminal:
         put(0, 0, top + separator * max(0, rail - len(top)), bright)
         body_top = 1
         if height >= 6:
-            put(1, gutter, inline(art["line"]), dim)
+            put(1, gutter, inline(art["line"]), primary if office else dim)
             body_top = 3
         if self.chrome == "full" and height >= 22 and width >= len(LOGO[0]) + gutter + 1 and not self.observe and self.count < 2:
             for row, line in enumerate(LOGO, start=3):
@@ -471,26 +479,35 @@ class Terminal:
             put(9, gutter, self.startup, pale)
             body_top = 11
 
-        footer = height - 2 if height >= 5 else height - 1
+        footer = height - 2 if height >= 5 and not office else height - 1
         available = max(0, footer - body_top)
         rows = deque(maxlen=available)
         records = list(self.entries)
         if self.active:
             role, label, cue, style, artwork = self.active
-            glyph = "▓" if noisy else "█" if blink % 2 == 0 else ""
+            glyph = "" if office else "▓" if noisy else "█" if blink % 2 == 0 else ""
             incoming = self.visible
             if noisy and incoming and incoming[-1].isalnum():
                 incoming = incoming[:-1] + "▒"
             records.append((role, label, cue, incoming + glyph, self.count + 1, style, artwork, self.phase))
-        elif not records:
+        elif not records and not office:
             rows.append(("Carrier acquisition …", dim))
+        office_status = {}
         if available:
             for index, (role, label, cue, text, number, style, artwork, phase) in enumerate(records):
+                body_width = max(2, rail - gutter - 2)
+                notice = ""
                 if index:
                     rows.append(("", dim))
-                if cue:
+                if info := phase.get("office"):
+                    office_status = info
+                    notice = info["notice"]
+                    if notice and not notice.startswith("[TICKET "):
+                        rows.extend(("  " + line, dim) for line in wrap(notice, body_width))
+                        notice = ""
+                if cue and not office:
                     rows.append((f"░ {inline(art['signal'])} / {cue}", dim))
-                if artwork:
+                if artwork and not office:
                     for line in artwork[-max(1, min(7, available // 2)):]:
                         rows.append(("  " + line, dim | curses.A_BOLD))
                 if broadcast := phase.get("broadcast"):
@@ -504,13 +521,14 @@ class Terminal:
                     title, text = transmission(style, role, label, number, text)
                 if title:
                     rows.append((title, bright if role == "explorer" else pale | curses.A_BOLD))
-                body_width = max(2, rail - gutter - 2)
                 live_entry = self.active and index == len(records) - 1
                 lines = wrap(text, body_width) if live_entry else committed_lines(text, body_width)
                 color = self.colors[phase["color"]] if "color" in phase else pale if role == "system" else primary
                 for line in lines:
                     shade = dim | curses.A_BOLD if line.startswith("ERR") and style == "shell" else color
                     rows.append(("  " + line, shade))
+                if notice:
+                    rows.extend(("  " + line, dim) for line in wrap(notice, body_width))
             if self.detail:
                 rows.append(("", dim))
                 rows.append((self.detail, dim))
@@ -518,6 +536,16 @@ class Terminal:
                 rows.append((self.last_plan, dim))
             for y, (line, style) in enumerate(rows, start=body_top):
                 put(y, gutter, line, style)
+        if office and not self.debug:
+            total = office_status.get("open_tasks", 0)
+            late = office_status.get("overdue", 0)
+            left = f" OPEN TASKS {total}  " if width >= 36 else f" OPEN {total}  "
+            put(height - 1, 0, left, primary)
+            put(height - 1, len(left), f"OVERDUE {late}", dim if late else primary)
+            if width >= 59:
+                put(height - 1, len(left) + len(f"OVERDUE {late}") + 3, "EMP-819 UNDER REVIEW", primary)
+            self.window.refresh()
+            return
         elapsed = int((now - self.boot) * self.clock_speed + self.offset)
         clock = f"{elapsed // 3600:02d}:{elapsed // 60 % 60:02d}:{elapsed % 60:02d}"
         if height >= 5:

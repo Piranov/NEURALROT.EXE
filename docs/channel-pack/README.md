@@ -73,12 +73,14 @@ Set `weight` in a theme TOML to change how often it is picked. A weight of zero 
 
 ## Record and replay
 
-Use `--list-sessions` to find your tapes, `--replay latest` to play one, and `--resume latest` to continue it. Turn-based channels preserve their committed output. DUNGEON//1983 stores each command and response together with a game checkpoint. Its earlier Sun Keeper recordings still replay in their original format. Resuming a Sun Keeper recording starts a separate new tape. The office, private memories, toy disk and QUEST//UNHINGED also resume from saved state.
+Use `--list-sessions` to find your tapes, `--replay latest` to play one, and `--resume latest` to continue it. Turn-based channels preserve their committed output. DUNGEON//1983 stores each command and response together with a game checkpoint. Its earlier Sun Keeper recordings still replay in their original format. Resuming a Sun Keeper recording starts a separate new tape. QUEST//UNHINGED also resumes from saved state.
 
 HOT//PLUG retains the pairing, the chosen preset and its shared memories when you resume. Older NODE_01/NODE_02 tapes still replay in their original format. Resuming one starts a separate private line with a new pairing.
 
 IRC WARS resumes the current argument, membership, nicknames, mode and pending returns. Older IRC WARS recordings replay in their original format. Resuming one opens a separate channel session.
 
 n00b h4ck3r resumes its working directory, files, permissions, and current obsession. Its commands and output come from an in-memory simulation. Older Toy OS recordings replay in their original format. Resuming one opens a separate Bash session.
+
+MIDDLE MANAGEMENT FROM HELL resumes the current ticket and its deadline, the open and overdue counts, and recent notifications. The ledger retains eight recent ticket entries while tracking the full fictional backlog. Older Ninefold tapes replay in their original format. Resuming one opens a fresh thread.
 
 The waterfall saves about one checkpoint per second while animating at full speed. Replay shows those checkpoints, and resume continues the saved signals and trace. `--headless --turns N` prints N captured frames for the waterfall or N transmissions for the turn-based channels. The app rotates all recordings according to its storage limits.

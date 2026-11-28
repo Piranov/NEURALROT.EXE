@@ -89,7 +89,7 @@ Use the middle column after `--theme`, for example `./bin/neuralrot --theme limi
 | KOMBINAT | `kombinat` | A 1992 industrial mainframe accepts forms from a missing branch. |
 | LIMINAL.EXE | `liminal` | Two surveyors compare conflicting maps of carpeted corridors and empty pools. |
 | MEOW.EXE | `meow` | **Offline.** Multilingual meows, purrs, and blinking ASCII cats. |
-| MIDDLE MANAGEMENT FROM HELL | `management-hell` | Impossible assignments pile up as a manager keeps changing their deadlines. |
+| MIDDLE MANAGEMENT FROM HELL | `management-hell` | At Ninefold Systems, finishing an impossible assignment is evidence you can take on another. |
 | n00b h4ck3r | `noob-hacker` | An overconfident operator looks for hacking skills in a plain Debian-style Bash session. |
 | PARANOIA.NET | `paranoia-net` | A pirate host, anonymous sources, and case boards link numbered exhibits to increasingly impossible plots. |
 | PHOSPHOR | `phosphor` | A municipal fibre ring has an unexpected fifth station. |
@@ -185,6 +185,7 @@ Ollama writes dialogue and readings locally. NEURALROT’s private Linux runner 
 - HOT//PLUG pairs two machines and gives their relationship a history. Private letters, jealous suspicions and reunions change what they talk about. Run `./bin/neuralrot --theme hot-plug --romance-intensity thermal-runaway` to turn up the drama. [HOT//PLUG presets and private line](docs/channel-pack/README.md#hotplug)
 - IRC WARS runs a fictional channel with its own roster, modes and kickbans. Watch a fake release or a bad screenshot turn into a fight. [IRC WARS channel log and editable culture](docs/channel-pack/README.md#irc-wars)
 - n00b h4ck3r runs one simulated Bash prompt. Commands can create files and change directories inside the session. [Sample shell session](docs/channel-pack/transcripts/noob-hacker.txt)
+- MIDDLE MANAGEMENT FROM HELL uses a ticket ledger for assignments, filings, and deadline changes. HR and calendar notices carry into the next exchange. [Sample Ninefold thread](docs/channel-pack/transcripts/management-hell.txt)
 
 ## Troubleshooting
 

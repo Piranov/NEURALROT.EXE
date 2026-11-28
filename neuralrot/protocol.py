@@ -18,6 +18,7 @@ FORMATS = {
     "lost-adventure": "Record one command and its resolved scene.",
     "adventure": "Use an adventure command or a short room description.",
     "office": "Write one internal office message.",
+    "office-ledger": "Write one message in a Ninefold Systems thread.",
     "romance-link": "Send one private message on the direct line.",
     "private": "Write one private network message.",
     "irc-channel": "Send a single line to the local channel.",
@@ -33,11 +34,11 @@ def heading(style, role, name, number):
         return ""
     if style in ("adventure", "shell"):
         return (">" if style == "adventure" else "r00t@toy:~$") if role == "explorer" else ""
-    if style in ("office", "private", "irc"):
+    if style in ("office", "office-ledger", "private", "irc"):
         hour, minute = divmod((3 * 60 + 14 + number // 2) % 1440, 60)
         if style == "irc":
             return f"[{hour:02d}:{minute:02d}] <{name}>"
-        if style == "office":
+        if style in ("office", "office-ledger"):
             return f"[{hour:02d}:{minute:02d}] {name}  /  MSG {number:04d}"
         return f"[{number:04X}] ◆ {name}"
     if style == "dialogue":

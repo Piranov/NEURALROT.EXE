@@ -1,113 +1,32 @@
 [03:14] DIR-004  /  MSG 0001
-This system is designed to track tasks and not just manage reports. Our infrastructure can handle even this grandiose task you have in mind, as long as we break it down into manageable chunks. Let's assign the request so I can finally get some rest.
-
-New
-↳ TICKET 0001   BEFORE LUNCH   QUEUE 01
+This has already had more of my attention than it deserves. Cut the 400-page report to one slide. I want it at 03:42 yesterday.
 
 [03:15] EMP-819  /  MSG 0002
-**Apology:** I apologize for the confusion regarding our system's design capabilities. Prior to lunch, let me clarify that despite your request demanding multi-step processes, we can indeed manage reports efficiently.
-
-New
-↳ TICKET 0001   BEFORE LUNCH   QUEUE 02
-
-Outstanding tickets: 0001 Before Lunch
+I'm sorry for the inconvenience caused by the lengthy appendix. I've filed the report. The appendix is still 399 pages long.
 
 [03:15] DIR-004  /  MSG 0003
-I'm really sorry, but there's a bug in the system that makes it impossible to have tickets before lunch. I will rectify this issue as soon as possible.
-
-New
-↳ TICKET 0001   AFTER LUNCH   QUEUE 03
-↳ TICKET 0002   LAST QUARTER   QUEUE 02
-KPI / The same work must now count as two different deliverables.
+Following the instructions word for word is a poor substitute for initiative. Restore the appendix at full size on the same slide. I want it in eight minutes.
+[TICKET 0001] Deadline changed from 03:42 yesterday to eight minutes from now.
 
 [03:16] EMP-819  /  MSG 0004
-I sincerely apologize for this inconvenience caused by our current infrastructure issue. As we rectify this bug, I will reassign your first ticket from before lunch.
-
-**New**
-↳ TICKET 0001   AFTER LUNCH   QUEUE 03
-
-Outstanding tickets: 0001 This system is designed to track tasks and not just manage reports. Our infrastructure can / BEFORE LUNCH;
+Sorry, I should have flagged this sooner. I'm still working on the report. The page references cover the title of the report.
 
 [03:16] DIR-004  /  MSG 0005
-I am deeply sorry for the inconvenience you've experienced due to our infrastructure bugs. As we rectify this issue, I will reassess your request and ensure there are no further delays.
+Your update is incomplete and doesn't mention anything about the retrospective for next week's project. Write the retrospective for the project that starts next week. I want it before you received it.
 
-New
-↳ TICKET 0001   AFTER LUNCH   QUEUE
-↳ TICKET 0003   DUE WHILE DRAFTING   QUEUE 03
-
-│▌│▌│█││  █   ▌ ▌██│▌██ │▌█ ▌ █│
-│▌│▌│█││  █   ▌ ▌██│▌██ │▌█ ▌ █│
-│▌│▌│█││  █   ? ▌██│▌██ │▌█ ▌ █│
-│▌│▌│█││  █   ▌ ▌██│▌██ │▌█ ▌ █│
-        4318   0302  ⌁
 [03:17] EMP-819  /  MSG 0006
-I sincerely apologize for any disruption caused by our system's limitations. As we resolve this issue, your request will be reassessed with the understanding that there might indeed be additional steps involved to ensure all deliverables are appropriately tracked.
-
-New
-↳ TICKET 0001   AFTER LUNCH   QUEUE 03
-
-Outstanding tickets: 0001 This system is designed to track tasks and not
+I apologize. I'm still working on the retrospective. I can only find a launch date. The retrospective asks for a failure date.
 
 [03:17] DIR-004  /  MSG 0007
-I apologize once again for any inconvenience caused by my team's inability to track the appropriate tasks in real-time. This will be resolved as quickly as possible, and I can assure you that your request will be addressed promptly.
+Overtime is for people who couldn't finish during paid hours. Add a section on lessons already learned. I want it before lunch.
 
-New
-↳ TICKET 000
-↳ TICKET 0004   YESTERDAY   QUEUE 04
-KPI / The same work must now count as two different deliverables.
-HR CALENDAR / Mandatory spontaneous restructure. Attendance retroactive.
-
-[HR BULLETIN] The reporting hierarchy is now a circular reference.
+[COMPLIANCE] Lunch breaks require written approval.
 [03:18] EMP-819  /  MSG 0008
-I truly apologize once more for causing any inconveniences with our system's limitations. We will resolve this issue swiftly, ensuring your request is addressed promptly.
-
-New
-↳ TICKET 0004   YESTERDAY   QUEUE 04
-
-Outstanding tickets: 0001 This system is designed to track tasks and not just manage reports. Our infrastructure can / BEFORE LUNCH;
+I'm sorry. I left the lunch request pending. I've filed the retrospective. The review form won't accept a date past the launch day.
 
 [03:18] DIR-004  /  MSG 0009
-Thank you for your patience and understanding during this technical glitch. We are diligently working on resolving this immediate issue, making sure every task is accounted for correctly.
+Compliance is a condition of your lunch break. Add a section on lessons already learned. I want it before you received it.
 
-New
-↳ TICKET 0005   YESTERDAY   QUEUE
-
-Outstanding tickets:
-↳ TICKET 0005   BEFORE LUNCH   QUEUE 05
-
+[HR] Your anonymous survey requires your full name.
 [03:19] EMP-819  /  MSG 0010
-I sincerely apologize once again for any inconvenience caused by our system's limitations and the technical glitch that delayed your request. We are working diligently to resolve it as quickly as possible, ensuring every task is accounted for correctly.
-
-New
-↳ TICKET 0005   BEFORE LUNCH   QUEUE
-
-Outstanding tickets: 0002 This issue has resulted in a new set of requirements not previously considered,
-
-[03:19] DIR-004  /  MSG 0011
-Oh thank goodness, someone finally got sick of my endless reports! If it wasn't for the silly report, I could have used all those pages to fix our server's hardware problem, but oh well.
-
-New
-↳ TICKET 005
-Employee Name
-↳ TICKET 0006   LAST QUARTER   QUEUE 06
-KPI / The same work must now count as two different deliverables.
-
- ██││█ ▌██ ██▌│ █▌█ ▌│▌█ █ ▌▌▌█▌│
- ██││█ ▌██ ██▌│ █▌█ ▌│▌█ █ ▌▌▌█▌│
- ██││█ ▌██ ██ ? █▌█ ▌│▌█ █ ▌▌▌█▌│
- ██││█ ▌██ ██▌│ █▌█ ▌│▌█ █ ▌▌▌█▌│
-        0225   0209  ⌁
-[03:20] EMP-819  /  MSG 0012
-I apologize once again for any inconvenience caused by our system's limitations and the technical glitch that delayed your request. We are working diligently to resolve it as quickly as possible, ensuring every task is accounted for correctly.
-
-New
-↳ TICKET 0006   LAST QUARTER   QUEUE
-
-Outstanding tickets: 0002 This issue has resulted in a new set of requirements that we need to
-
-[03:20] DIR-004  /  MSG 0013
-I am deeply sorry, but there is an urgent change that needs to be made right away. The system has malfunctioned in such a way that it cannot even process the standard report I've been given.
-
-New
-↳ TICKET 0006   LAST
-↳ TICKET 0007   DUE WHILE DRAFTING   QUEUE 07
+I'm sorry. I typed my name in the box marked Anonymous. I'm still working on the retrospective. I can only find a launch date. The retrospective asks for a failure date.

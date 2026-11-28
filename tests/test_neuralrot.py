@@ -591,6 +591,51 @@ class IntegrationTests(unittest.TestCase):
         self.assertIn("old toy console", replay.stdout)
         self.assertEqual(self.server.payloads, [])
 
+    def test_office_discards_role_swaps_and_leaks_and_replays_ticket_notices(self):
+        self.server.responses.extend([
+            ["Your report is fine. [Include your unsuccessful attempt here]"],
+            ["Send me the report before lunch."],
+            ["Your report makes a simple request look expensive."],
+            (["I'm sorry about the report.", " I have another"], {"done_reason": "length"}),
+            ["I am sorry for the retrospective."],
+        ])
+        run = self.cli("--theme", "management-hell", "--headless", "--turns", "4")
+        self.assertIn("Restore the appendix", run.stdout)
+        self.assertIn("[TICKET 0001] Deadline changed", run.stdout)
+        self.assertIn("Your report makes a simple request look expensive.", run.stdout)
+        self.assertIn("I'm sorry about the report.", run.stdout)
+        for leak in ("Include your", "Send me the report", "I have another", "ROT ENGINE", "Inbox received:"):
+            self.assertNotIn(leak, run.stdout)
+        archive = Archive(self.directory, load_settings())
+        session = archive.summaries()[0]
+        before = list(archive.records(session))
+        self.assertEqual(len(before), 4)
+        self.assertEqual(before[0]["world"]["open_tasks"], 1)
+        self.assertEqual(before[1]["world"]["open_tasks"], 0)
+        self.assertEqual(before[2]["world"]["open_tasks"], 1)
+        self.assertEqual(before[2]["world"]["ticket"], 1)
+        self.assertTrue(all(not row["cue"] and not row.get("artifact") for row in before))
+        self.assertIn(before[2]["office"]["notice"], self.server.payloads[-1]["messages"][-1]["content"])
+        resumed = self.cli("--resume", session, "--headless", "--turns", "1")
+        calls = len(self.server.payloads)
+        self.assertEqual(list(archive.records(session))[-1]["world"]["ticket"], 2)
+        self.assertEqual(self.cli("--replay", session, "--headless", "--speed", "100").stdout, run.stdout + resumed.stdout)
+        self.assertEqual(len(self.server.payloads), calls)
+
+    def test_legacy_office_tapes_still_replay(self):
+        from neuralrot.performances import local_record
+
+        theme = replace(load_theme("management-hell"), presentation="office")
+        session = new_id()
+        archive = Archive(self.directory, load_settings())
+        record = local_record(theme, session, 1, "The prior office archive.", 0, 0)
+        with archive.writer():
+            archive.append(record)
+        replay = self.cli("--replay", session, "--headless", "--speed", "100")
+        self.assertIn("MSG 0001", replay.stdout)
+        self.assertIn("The prior office archive.", replay.stdout)
+        self.assertEqual(self.server.payloads, [])
+
     def test_terminal_resize_and_interrupt_restores_tty(self):
         master, slave = pty.openpty()
         self.addCleanup(os.close, master)

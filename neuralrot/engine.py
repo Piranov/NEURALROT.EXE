@@ -9,6 +9,7 @@ from math import ceil
 
 from .art import plate
 from .backend import BackendError, MAX_REPLY, ModelMissing
+from .office import OfficeLedger, valid_notice
 from .protocol import FORMATS
 from .rot import RotEngine
 from .settings import WINDOWS
@@ -104,7 +105,7 @@ class Dialogue:
         self.anchor_until = 0
         self.last_cue = ""
         self.rot = RotEngine(theme, settings)
-        self.world = make_world(theme)
+        self.world = OfficeLedger() if theme.presentation == "office-ledger" and theme.performance == "ledger" else make_world(theme)
         self.turn = 0
         self.elapsed = 0
 
@@ -278,6 +279,7 @@ def live(backend, dialogue, archive, view, session, turns, deadline=float("inf")
     end = dialogue.turn + turns if turns else None
     failures = rejected = 0
     rot = dialogue.rot
+    office = dialogue.world if isinstance(dialogue.world, OfficeLedger) else None
     diagnostics = Counter()
     cue = ""
     incident = artifact = None
@@ -305,15 +307,25 @@ def live(backend, dialogue, archive, view, session, turns, deadline=float("inf")
         if not cue and settings.mutation_every and dialogue.turn and dialogue.turn % settings.mutation_every == 0:
             cue = random.choice([event for event in theme.mutations if event != dialogue.last_cue] or theme.mutations)
         style = (incident or {}).get("format", theme.presentation)
-        messages = dialogue.messages(cue, rejected, intervention=incident, artifact=artifact, style=style)
         role = dialogue.role
+        decision = None
+        if office:
+            style, artifact = theme.presentation, None
+            decision = office.prepare(role, number, cue if valid_notice(cue) else "")
+            previous = dialogue.last if dialogue.turn else ""
+            messages = [{"role": "system", "content": getattr(theme, f"{role}_prompt")}]
+            if example := getattr(theme, f"{role}_example"):
+                messages.extend(({"role": "user", "content": example[0]}, {"role": "assistant", "content": example[1]}))
+            messages.append({"role": "user", "content": office.brief(decision, role, previous)})
+        else:
+            messages = dialogue.messages(cue, rejected, intervention=incident, artifact=artifact, style=style)
         label = getattr(theme, role)
         label = getattr(dialogue.world, "label", str)(label)
         peer = getattr(theme, ROLES[(dialogue.turn + 1) % 2])
 
         began = time.monotonic()
         scene = {"format": style, "artifact": artifact, "rot": incident, "label": label}
-        view.begin(role, label, cue, scene)
+        view.begin(role, label, "" if office else cue, scene)
         backend.start()
         inbox, stopped, worker = generation(backend, messages, role, (peer, label), rejected,
                                             theme.seal_signatures, instructions,
@@ -329,7 +341,8 @@ def live(backend, dialogue, archive, view, session, turns, deadline=float("inf")
                         break
                     if event != "text":
                         break
-                    view.target(value)
+                    if not office:
+                        view.target(value)
                 if event != "text":
                     break
         finally:
@@ -342,7 +355,7 @@ def live(backend, dialogue, archive, view, session, turns, deadline=float("inf")
             remedy = (f"run {launcher} --pull --model {settings.model}" if not settings.endpoint or WINDOWS
                       else "install the model on the configured loopback backend")
             raise ModelMissing(f"{value}; {remedy}")
-        if event == "error":
+        if event == "error" and not office:
             failures += 1
             delay = max(idle, min(30, 2 ** min(failures - 1, 5)))
             if backend.private and failures % 3 == 0:
@@ -351,16 +364,32 @@ def live(backend, dialogue, archive, view, session, turns, deadline=float("inf")
             view.cancel(f"CARRIER LOST / retry in {ceil(delay)}s", value)
             view.wait(max(0, min(delay, deadline - time.monotonic())))
             continue
-        failures = 0
+        failures = failures + 1 if office and event == "error" else 0
+        if failures:
+            idle = max(idle, min(30, 2 ** min(failures - 1, 5)))
+            if backend.private and failures % 3 == 0:
+                backend.close()
         if event == "trimmed":
             diagnostics["trimmed cutoff"] += 1
         fresh_scene = incident and incident["stage"] >= 3
         repeat_commands = dialogue.world and theme.performance in ("adventure", "shell") and role == "explorer"
-        issue = value if event == "rejected" else degenerate(
-            value, () if fresh_scene or repeat_commands else dialogue.recent[role],
-            "" if fresh_scene or repeat_commands else dialogue.last)
+        if office:
+            if event in ("done", "trimmed"):
+                value, issue = office.issue(value, role, decision)
+                if not issue and any(old.casefold().startswith(value.casefold()) for old in dialogue.recent[role]):
+                    value, issue = "", "repeated office reply"
+            else:
+                value, issue = "", "office inference unavailable" if event == "error" else "rejected office reply"
+        else:
+            issue = value if event == "rejected" else degenerate(
+                value, () if fresh_scene or repeat_commands else dialogue.recent[role],
+                "" if fresh_scene or repeat_commands else dialogue.last)
         substitute = False
-        if issue:
+        if office and issue:
+            substitute = True
+            diagnostics[issue] += 1
+            diagnostics["authored office reply"] += 1
+        elif issue:
             rejected += 1
             diagnostics[issue] += 1
             fallback = getattr(dialogue.world, "fallback", None)
@@ -377,12 +406,18 @@ def live(backend, dialogue, archive, view, session, turns, deadline=float("inf")
             continue
         reset_history = rejected >= 2 and not incident
         rejected = 0
-        rot.accept(value, number, incident)
-        output = dialogue.world.record(role, value, cue) if dialogue.world else value
+        if office:
+            if not substitute:
+                diagnostics["model office reply"] += 1
+            output = office.apply(decision, value, number, substitute)
+            scene["office"] = {"notice": decision.notice, "open_tasks": office.open_tasks, "overdue": office.overdue}
+        else:
+            output = dialogue.world.record(role, value, cue) if dialogue.world else value
+        rot.accept(output if office else value, number, incident)
         record = {
             "version": 1, "id": session, "turn": number,
             "theme": theme.snapshot(), "model": settings.model,
-            "role": role, "input": messages[-1]["content"], "text": output, "cue": cue,
+            "role": role, "input": messages[-1]["content"], "text": output, "cue": "" if office else cue,
             "started": round(began - start, 3), "elapsed": round(ended - start, 3),
             "reset_history": reset_history,
             **scene, "rot_state": rot.state(),
@@ -393,9 +428,11 @@ def live(backend, dialogue, archive, view, session, turns, deadline=float("inf")
                              "glitch_chance": settings.glitch_chance},
         }
         if dialogue.world:
-            record.update(world=dialogue.world.snapshot(), rot_text=value)
+            record.update(world=dialogue.world.snapshot(), rot_text=output if office else value)
         archive.append(record)
         dialogue.accept(record)
+        if office and cue:
+            dialogue.last_cue = cue
         view.target(output)
         view.drain()
         view.commit(record)
