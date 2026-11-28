@@ -22,6 +22,12 @@ ROLE_BREAK = re.compile(
     r"\[(?:transmit|produce|write|print|emit) (?:an?(?:other)? |one |the next ))"
 )
 FRAME_ECHO = re.compile(r"(?im)^\s*\(?Next transmission(?::[^\n]*)?\)?[ \t]*(?:\n|$)")
+INTERNAL_HEADER = re.compile(r"(?im)^\s*(?:plate on this channel|recovered from the previous feed):")
+ASSISTANT_REFUSAL = re.compile(
+    r"(?im)^\s*(?:i(?:'m| am) sorry[,\s]+(?:but\s+)?)?"
+    r"i (?:can(?:not|'t)|will not|am unable to) [^\n]*"
+    r"(?:community guidelines|ethical standards|content policy|inappropriate requests?)\b"
+)
 ASSISTANT_PHRASES = (
     "happy to help", "feel free to reach out", "how i can assist", "let me know how i can help",
     "what s on your mind", "help with any questions ideas or tasks", "provide more context or clarify",
@@ -35,6 +41,19 @@ def fingerprint(text):
 
 def trigrams(words):
     return list(zip(words, words[1:], words[2:]))
+
+
+def instruction_spans(text):
+    words = fingerprint(text).split()
+    return {tuple(words[i:i + 8]) for i in range(len(words) - 7)}
+
+
+def framing_issue(text, instructions):
+    if ASSISTANT_REFUSAL.search(text) or text.strip().casefold() == "[no response]":
+        return "assistant reply"
+    if INTERNAL_HEADER.search(text) or instruction_spans(text) & instructions:
+        return "prompt echo"
+    return ""
 
 
 def degenerate(text, history, peer):
@@ -164,7 +183,7 @@ class Dialogue:
         self.last_cue = record.get("cue", "") or self.last_cue
 
 
-def generation(backend, messages, role, labels, rejected, seal):
+def generation(backend, messages, role, labels, rejected, seal, instructions):
     """One producer per turn. A bounded mailbox applies backpressure."""
     inbox = queue.Queue(maxsize=32)
     stopped = threading.Event()
@@ -187,6 +206,9 @@ def generation(backend, messages, role, labels, rejected, seal):
                 for fragment in stream:
                     raw += fragment[: MAX_REPLY - len(raw)]
                     value = FRAME_ECHO.sub("", clean(raw))
+                    if issue := framing_issue(value, instructions):
+                        post(("rejected", issue))
+                        return
                     if seal:
                         value = seal_signatures(value)
                     if not post(("text", value)):
@@ -206,6 +228,8 @@ def generation(backend, messages, role, labels, rejected, seal):
 
 def live(backend, dialogue, archive, view, session, turns):
     settings, theme = dialogue.settings, dialogue.theme
+    instructions = set().union(*(instruction_spans(getattr(theme, f"{role}_{field}"))
+                                 for role in ROLES for field in ("prompt", "frame")))
     start = time.monotonic() - dialogue.elapsed
     end = dialogue.turn + turns if turns else None
     failures = rejected = 0
@@ -246,7 +270,8 @@ def live(backend, dialogue, archive, view, session, turns):
         scene = {"format": style, "artifact": artifact, "rot": incident}
         view.begin(role, label, cue, scene)
         backend.start()
-        inbox, stopped, worker = generation(backend, messages, role, (peer, label), rejected, theme.seal_signatures)
+        inbox, stopped, worker = generation(backend, messages, role, (peer, label), rejected,
+                                            theme.seal_signatures, instructions)
         try:
             event = "text"
             while True:
@@ -281,7 +306,8 @@ def live(backend, dialogue, archive, view, session, turns):
             continue
         failures = 0
         fresh_scene = incident and incident["stage"] >= 3
-        issue = degenerate(value, () if fresh_scene else dialogue.recent[role], "" if fresh_scene else dialogue.last)
+        issue = value if event == "rejected" else degenerate(
+            value, () if fresh_scene else dialogue.recent[role], "" if fresh_scene else dialogue.last)
         if issue:
             rejected += 1
             diagnostics[issue] += 1

@@ -203,6 +203,24 @@ class IntegrationTests(unittest.TestCase):
         self.assertIn("[000003 REED/09]", replay.stdout)
         self.assertEqual(len(self.server.payloads), received)
 
+    def test_brainrot_discards_refusals_and_prompt_echoes(self):
+        theme = load_theme("brainrot-maximum")
+        self.server.responses.extend([
+            ["I'm sorry, but I can't proceed with the request as it violates community ", "guidelines."],
+            ["I will not respond to inappropriate requests or comments."],
+            ["30\nPlate on this ", "channel:\n  |----|"],
+            [theme.explorer_prompt],
+            ["LICENSED TUESDAY. No mouths attached."],
+            ["(°ロ°)\n  |----|"],
+        ])
+        run = self.cli("--theme", theme.id, "--headless", "--turns", "2")
+        records = [json.loads(line) for line in next(self.directory.glob("*.jsonl")).read_text().splitlines()]
+        self.assertEqual(records[0]["diagnostics"], {"assistant reply": 2, "prompt echo": 2})
+        self.assertEqual(records[1]["text"], "(°ロ°)\n  |----|")
+        self.assertIn("LICENSED TUESDAY", records[1]["input"])
+        self.assertNotIn("guidelines", records[1]["input"])
+        self.assertNotIn("Plate on this channel", run.stdout)
+
     def test_terminal_resize_and_interrupt_restores_tty(self):
         master, slave = pty.openpty()
         self.addCleanup(os.close, master)
