@@ -81,6 +81,6 @@ IRC WARS resumes the current argument, membership, nicknames, mode and pending r
 
 n00b h4ck3r resumes its working directory, files, permissions, and current obsession. Its commands and output come from an in-memory simulation. Older Toy OS recordings replay in their original format. Resuming one opens a separate Bash session.
 
-MIDDLE MANAGEMENT FROM HELL resumes the current ticket and its deadline, the open and overdue counts, and recent notifications. The ledger retains eight recent ticket entries while tracking the full fictional backlog. Older Ninefold tapes replay in their original format. Resuming one opens a fresh thread.
+MIDDLE MANAGEMENT FROM HELL keeps its ledger alongside several-message disputes over leave, pay, surveillance, and office etiquette. A one-word reply can end a turn, and only actual ticket actions change the backlog. Resuming keeps the active dispute, ticket and deadline, open and overdue counts, and recent notifications. The ledger retains eight recent ticket entries. Older recordings with the ledger also resume. Pre-ledger tapes replay in their original format and open a fresh thread on resume.
 
 The waterfall saves about one checkpoint per second while animating at full speed. Replay shows those checkpoints, and resume continues the saved signals and trace. `--headless --turns N` prints N captured frames for the waterfall or N transmissions for the turn-based channels. The app rotates all recordings according to its storage limits.

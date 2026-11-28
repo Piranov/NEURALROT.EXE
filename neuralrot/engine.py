@@ -309,14 +309,16 @@ def live(backend, dialogue, archive, view, session, turns, deadline=float("inf")
         style = (incident or {}).get("format", theme.presentation)
         role = dialogue.role
         decision = None
+        token_limit = None
         if office:
             style, artifact = theme.presentation, None
-            decision = office.prepare(role, number, cue if valid_notice(cue) else "")
+            recent = dialogue.recent[role]
+            decision = office.prepare(role, number, cue if valid_notice(cue) else "", recent, session)
             previous = dialogue.last if dialogue.turn else ""
             messages = [{"role": "system", "content": getattr(theme, f"{role}_prompt")}]
-            if example := getattr(theme, f"{role}_example"):
-                messages.extend(({"role": "user", "content": example[0]}, {"role": "assistant", "content": example[1]}))
-            messages.append({"role": "user", "content": office.brief(decision, role, previous)})
+            messages.append({"role": "user", "content": office.brief(decision, previous, recent)})
+            if decision.move in ("dismiss", "acknowledge", "apologize"):
+                token_limit = 22
         else:
             messages = dialogue.messages(cue, rejected, intervention=incident, artifact=artifact, style=style)
         label = getattr(theme, role)
@@ -329,7 +331,8 @@ def live(backend, dialogue, archive, view, session, turns, deadline=float("inf")
         backend.start()
         inbox, stopped, worker = generation(backend, messages, role, (peer, label), rejected,
                                             theme.seal_signatures, instructions,
-                                            finish_sentences=style != "fragments" and theme.protects_sentences(role))
+                                            finish_sentences=style != "fragments" and theme.protects_sentences(role),
+                                            token_limit=token_limit)
         try:
             event = "text"
             while True:
@@ -375,9 +378,7 @@ def live(backend, dialogue, archive, view, session, turns, deadline=float("inf")
         repeat_commands = dialogue.world and theme.performance in ("adventure", "shell") and role == "explorer"
         if office:
             if event in ("done", "trimmed"):
-                value, issue = office.issue(value, role, decision)
-                if not issue and any(old.casefold().startswith(value.casefold()) for old in dialogue.recent[role]):
-                    value, issue = "", "repeated office reply"
+                value, issue = office.issue(value, role, decision, recent)
             else:
                 value, issue = "", "office inference unavailable" if event == "error" else "rejected office reply"
         else:
@@ -409,7 +410,7 @@ def live(backend, dialogue, archive, view, session, turns, deadline=float("inf")
         if office:
             if not substitute:
                 diagnostics["model office reply"] += 1
-            output = office.apply(decision, value, number, substitute)
+            output = office.apply(decision, value, number, issue == "repeated office structure")
             scene["office"] = {"notice": decision.notice, "open_tasks": office.open_tasks, "overdue": office.overdue}
         else:
             output = dialogue.world.record(role, value, cue) if dialogue.world else value

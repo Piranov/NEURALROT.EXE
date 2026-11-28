@@ -11,10 +11,8 @@ finish_sentences = true
 chrome = "channel"
 status = "NINEFOLD SYSTEMS"
 seed = "The 400-page report arrived before the meeting that approved it."
-explorer_prompt = "Ninefold private chat. You're the boss. Blame the clerk in one short, cold sentence. Sound confident even when you're being unreasonable. Send only your remark."
-system_prompt = "Ninefold private chat. You're a tired clerk writing directly to your boss. Admit one mistake or obstacle in one finished sentence. Keep it specific and deferential. Send only your message."
-explorer_example = ["I finished the report before lunch.", "Your report arrived early, which tells me where you cut corners."]
-system_example = ["Your calendar has three mandatory meetings at nine.", "I'm sorry about the calendar. I put my name on all three attendance sheets."]
+explorer_prompt = "You're the director in a private Ninefold Systems chat. Cold, petty, and convinced you're the only competent person here. Write only what you would type to your clerk. No greeting, speaker label, or writing notes."
+system_prompt = "You're an exhausted clerk in a private Ninefold Systems chat with your director. Be careful and deferential. Write only what you would type to your boss. No greeting, speaker label, or writing notes."
 mutations = [
   "[HR] Your complaint has been forwarded to your line manager.",
   "[CALENDAR] Mandatory wellness seminar, Sunday at 06:00.",
@@ -24,9 +22,12 @@ mutations = [
 ]
 
 [sampling]
-explorer_tokens = 62
-tokens = 84
-temperature = 0.66
+explorer_tokens = 52
+tokens = 64
+temperature = 0.92
+top_p = 0.93
+top_k = 48
+repeat_penalty = 1.12
 glitch_chance = 0.0
 pause = 0.68
 

@@ -185,7 +185,7 @@ Ollama writes dialogue and readings locally. NEURALROT’s private Linux runner 
 - HOT//PLUG pairs two machines and gives their relationship a history. Private letters, jealous suspicions and reunions change what they talk about. Run `./bin/neuralrot --theme hot-plug --romance-intensity thermal-runaway` to turn up the drama. [HOT//PLUG presets and private line](docs/channel-pack/README.md#hotplug)
 - IRC WARS runs a fictional channel with its own roster, modes and kickbans. Watch a fake release or a bad screenshot turn into a fight. [IRC WARS channel log and editable culture](docs/channel-pack/README.md#irc-wars)
 - n00b h4ck3r runs one simulated Bash prompt. Commands can create files and change directories inside the session. [Sample shell session](docs/channel-pack/transcripts/noob-hacker.txt)
-- MIDDLE MANAGEMENT FROM HELL uses a ticket ledger for assignments, filings, and deadline changes. HR and calendar notices carry into the next exchange. [Sample Ninefold thread](docs/channel-pack/transcripts/management-hell.txt)
+- MIDDLE MANAGEMENT FROM HELL keeps a ticket ledger while the director and clerk argue about pay, vacation, and what counts as a lunch break. HR and calendar notices can derail the thread. [Sample Ninefold thread](docs/channel-pack/transcripts/management-hell.txt)
 
 ## Troubleshooting
 

@@ -618,7 +618,10 @@ class IntegrationTests(unittest.TestCase):
         self.assertIn(before[2]["office"]["notice"], self.server.payloads[-1]["messages"][-1]["content"])
         resumed = self.cli("--resume", session, "--headless", "--turns", "1")
         calls = len(self.server.payloads)
-        self.assertEqual(list(archive.records(session))[-1]["world"]["ticket"], 2)
+        updated = list(archive.records(session))
+        self.assertEqual(updated[:4], before)
+        self.assertEqual(updated[-1]["turn"], 5)
+        self.assertGreaterEqual(updated[-1]["world"]["ticket"], before[-1]["world"]["ticket"])
         self.assertEqual(self.cli("--replay", session, "--headless", "--speed", "100").stdout, run.stdout + resumed.stdout)
         self.assertEqual(len(self.server.payloads), calls)
 

@@ -1,32 +1,34 @@
-[03:14] DIR-004  /  MSG 0001
-This has already had more of my attention than it deserves. Cut the 400-page report to one slide. I want it at 03:42 yesterday.
-
-[03:15] EMP-819  /  MSG 0002
-I'm sorry for the inconvenience caused by the lengthy appendix. I've filed the report. The appendix is still 399 pages long.
-
-[03:15] DIR-004  /  MSG 0003
-Following the instructions word for word is a poor substitute for initiative. Restore the appendix at full size on the same slide. I want it in eight minutes.
-[TICKET 0001] Deadline changed from 03:42 yesterday to eight minutes from now.
-
-[03:16] EMP-819  /  MSG 0004
-Sorry, I should have flagged this sooner. I'm still working on the report. The page references cover the title of the report.
-
-[03:16] DIR-004  /  MSG 0005
-Your update is incomplete and doesn't mention anything about the retrospective for next week's project. Write the retrospective for the project that starts next week. I want it before you received it.
-
 [03:17] EMP-819  /  MSG 0006
-I apologize. I'm still working on the retrospective. I can only find a launch date. The retrospective asks for a failure date.
+Understood.
 
 [03:17] DIR-004  /  MSG 0007
-Overtime is for people who couldn't finish during paid hours. Add a section on lessons already learned. I want it before lunch.
+Why is your salary the only cost you're proposing we increase?
 
-[COMPLIANCE] Lunch breaks require written approval.
 [03:18] EMP-819  /  MSG 0008
-I'm sorry. I left the lunch request pending. I've filed the retrospective. The review form won't accept a date past the launch day.
+The invitation said this was my salary review.
 
 [03:18] DIR-004  /  MSG 0009
-Compliance is a condition of your lunch break. Add a section on lessons already learned. I want it before you received it.
+It was. I successfully kept your salary from being discussed.
+
+[03:19] EMP-819  /  MSG 0010
+I see.
+
+[CALENDAR] Mandatory wellness seminar, Sunday at 06:00.
+[03:19] DIR-004  /  MSG 0011
+Your availability should reflect your commitment to wellness.
+
+[03:20] EMP-819  /  MSG 0012
+I'm sorry. The seminar invite was sent to my personal calendar too.
+
+[03:20] DIR-004  /  MSG 0013
+Spare me.
+
+[03:21] EMP-819  /  MSG 0014
+You have the report now.
 
 [HR] Your anonymous survey requires your full name.
-[03:19] EMP-819  /  MSG 0010
-I'm sorry. I typed my name in the box marked Anonymous. I'm still working on the retrospective. I can only find a launch date. The retrospective asks for a failure date.
+[03:21] DIR-004  /  MSG 0015
+Anonymous is how the results will be published. I need to know who wrote them.
+
+[03:22] EMP-819  /  MSG 0016
+It's an oversight on my part that I didn't remember it was time for the anonymous poll.
