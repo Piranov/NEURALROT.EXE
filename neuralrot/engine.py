@@ -12,6 +12,7 @@ from .text import clean
 
 ROLES = ("explorer", "system")
 WORDS = re.compile(r"\w+")
+DIGITS = re.compile(r"\d+")
 ROLE_BREAK = re.compile(r"(?im)^\s*(?:as an ai\b|(?:okay,?\s+)?let me (?:think|try to figure)|(?:hmm,?\s+)?the user (?:is|wants|has just)\b)")
 ASSISTANT_PHRASES = (
     "happy to help", "feel free to reach out", "how i can assist", "let me know how i can help",
@@ -39,6 +40,10 @@ def degenerate(text, history, peer):
     if key == fingerprint(peer) or any(key == fingerprint(old) for old in history):
         return "echo detected"
     words = key.split()
+    if 5 <= len(words) <= 24 and DIGITS.search(key):
+        pattern = DIGITS.sub("#", key)
+        if sum(DIGITS.sub("#", fingerprint(old)) == pattern for old in history) >= 3:
+            return "numbered loop detected"
     if len(words) >= 18:
         phrases = trigrams(words)
         unique = set(phrases)

@@ -40,6 +40,8 @@ class CoreTests(unittest.TestCase):
         self.assertEqual(degenerate("", [], ""), "empty transmission")
         self.assertEqual(degenerate("  RE: Open! ", ["re open"], ""), "echo detected")
         self.assertEqual(degenerate("see node 13 " * 12, [], ""), "loop detected")
+        prior = [f"READ K-92/SERVICE BULLETIN / COPY {n}" for n in range(1, 4)]
+        self.assertEqual(degenerate("READ K-92/SERVICE BULLETIN / COPY 4", prior, ""), "numbered loop detected")
         self.assertEqual(degenerate("zzzzzzzzzzzzzzzzzzzz", [], ""), "stuck symbol")
         self.assertEqual(degenerate("Let's begin. How I can assist? Let me know how I can help.", [], ""), "lost framing")
         self.assertEqual(degenerate("The return spool is under ice.", [], "open spool"), "")
