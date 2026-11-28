@@ -1,4 +1,5 @@
 import curses
+import json
 import random
 import sys
 import time
@@ -160,6 +161,10 @@ class TextView:
         if title:
             print(title, flush=True)
         print(text + ("\n" + notice if notice else "") + "\n", flush=True)
+        if self.debug and "office_attempts" in record:
+            print("[NINEFOLD] " + json.dumps({"turn": record["turn"], "attempts": record["office_attempts"],
+                                              "accepted": text, "counts": record.get("diagnostics", {})}),
+                  file=sys.stderr, flush=True)
         if self.debug and record["theme"].get("performance") == "morse":
             print(f"[DECODE] {inline(record['input'])}", file=sys.stderr, flush=True)
         if self.debug and record.get("dungeon") and (diagnostics := record.get("diagnostics")):
@@ -337,6 +342,12 @@ class Terminal:
         phase = record.get("phase") or {}
         if record.get("romance") and self.debug:
             self.last_plan = ", ".join(map(inline, record.get("diagnostics", {})))
+        if record.get("office") and self.debug:
+            counts = record.get("diagnostics", {})
+            if isinstance(counts, dict) and "office regeneration attempts" in counts:
+                self.last_plan = (f"MODEL / retries {counts['office regeneration attempts']}"
+                                  f" / fallback {counts.get('office fallback replies', 0)}"
+                                  f" / scripted {counts.get('procedural office dialogue', 0)}")
         if record.get("irc") and self.debug:
             self.last_plan = ", ".join(map(inline, record.get("diagnostics", {})))
         for key in ("broadcast", "case_feed", "romance", "irc", "linux_shell", "office"):

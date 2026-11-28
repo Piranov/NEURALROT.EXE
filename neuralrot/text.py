@@ -2,7 +2,9 @@ import re
 import unicodedata
 
 SENTENCE_END = re.compile(r"""([.!?。！？…]+)["'”’)*\]]*(?=\s|$)""")
-ABBREVIATION = re.compile(r"(?i)\b(?:mr|mrs|ms|dr|st|no|vs|(?:[a-z]\.)+[a-z])\.$")
+ABBREVIATION = re.compile(r"(?i)\b(?:mr|mrs|ms|dr|st|vs|(?:[a-z]\.)+[a-z])\.$")
+NUMBER_ABBREVIATION = re.compile(r"(?i)\bno\.$")
+NUMBER_TAIL = re.compile(r"\s*\d")
 
 
 def complete_sentences(value, *, streaming=False):
@@ -11,8 +13,12 @@ def complete_sentences(value, *, streaming=False):
     for match in SENTENCE_END.finditer(value):
         if streaming and match.end() == len(value):
             break
-        if match[1] == "." and ABBREVIATION.search(value, 0, match.end(1)):
-            continue
+        if match[1] == ".":
+            if ABBREVIATION.search(value, 0, match.end(1)):
+                continue
+            if NUMBER_ABBREVIATION.search(value, 0, match.end(1)):
+                if NUMBER_TAIL.match(value, match.end()) or (streaming and not value[match.end():].strip()):
+                    continue
         end = match.end()
     return value[:end]
 

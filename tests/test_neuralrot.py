@@ -31,6 +31,9 @@ class CoreTests(unittest.TestCase):
         self.assertEqual(complete_sentences('The sign reads "Only $19.96!" The sign also'),
                          'The sign reads "Only $19.96!"')
         self.assertEqual(complete_sentences("One last chord. Only $19.", streaming=True), "One last chord.")
+        self.assertEqual(complete_sentences("No. I said"), "No.")
+        self.assertEqual(complete_sentences("File No. 9 is in"), "")
+        self.assertEqual(complete_sentences("File No. ", streaming=True), "")
 
     def test_sanitizes_split_ansi_and_control_families(self):
         self.assertEqual(clean("A\x1b["), "A")
@@ -591,38 +594,51 @@ class IntegrationTests(unittest.TestCase):
         self.assertIn("old toy console", replay.stdout)
         self.assertEqual(self.server.payloads, [])
 
-    def test_office_discards_role_swaps_and_leaks_and_replays_ticket_notices(self):
+    def test_office_retries_leaks_and_records_only_model_chat(self):
         self.server.responses.extend([
             ["Your report is fine. [Include your unsuccessful attempt here]"],
-            ["Send me the report before lunch."],
-            ["Your report makes a simple request look expensive."],
-            (["I'm sorry about the report.", " I have another"], {"done_reason": "length"}),
-            ["I am sorry for the retrospective."],
+            ["Employee: Send me the report before lunch."],
+            (["Your report makes a simple request look expensive."], {"done_reason": "stop", "eval_count": 72}),
+            (["No. 界", " still loading"], {"done_reason": "length"}),
+            ["Manager: Where is the filing cabinet?"],
+            ["…"],
+            ["I'm suing the office cactus."],
         ])
-        run = self.cli("--theme", "management-hell", "--headless", "--turns", "4")
-        self.assertIn("Restore the appendix", run.stdout)
-        self.assertIn("[TICKET 0001] Deadline changed", run.stdout)
-        self.assertIn("Your report makes a simple request look expensive.", run.stdout)
-        self.assertIn("I'm sorry about the report.", run.stdout)
-        for leak in ("Include your", "Send me the report", "I have another", "ROT ENGINE", "Inbox received:"):
-            self.assertNotIn(leak, run.stdout)
+        run = self.cli("--theme", "management-hell", "--headless", "--debug", "--turns", "4")
         archive = Archive(self.directory, load_settings())
         session = archive.summaries()[0]
         before = list(archive.records(session))
-        self.assertEqual(len(before), 4)
-        self.assertEqual(before[0]["world"]["open_tasks"], 1)
-        self.assertEqual(before[1]["world"]["open_tasks"], 0)
-        self.assertEqual(before[2]["world"]["open_tasks"], 1)
-        self.assertEqual(before[2]["world"]["ticket"], 1)
+        self.assertEqual([row["text"] for row in before],
+                         ["Your report makes a simple request look expensive.", "No.",
+                          "Where is the filing cabinet?", "…"])
+        self.assertIn("[TICKET 0001] report", run.stdout)
+        for leak in ("Include your", "Send me the report", "still loading", "[NINEFOLD]", "Office update:"):
+            self.assertNotIn(leak, run.stdout)
+        self.assertIn("still loading", run.stderr)
+        self.assertIn("wrong office speaker", run.stderr)
+        first = before[0]
+        self.assertEqual(first["world"]["open_tasks"], 1)
+        self.assertEqual(first["diagnostics"]["office regeneration attempts"], 2)
+        self.assertEqual(first["diagnostics"]["office fallback replies"], 0)
+        self.assertEqual(first["diagnostics"]["procedural office dialogue"], 0)
+        self.assertEqual([item["rejection"] for item in first["office_attempts"]],
+                         ["office framing leak", "wrong office speaker", ""])
+        self.assertIn("still loading", self.cli("--diagnostics", session).stdout)
+        self.assertIn("400-page report", self.server.payloads[3]["messages"][0]["content"])
+        self.assertIn("No.", self.server.payloads[4]["messages"][-1]["content"])
+        self.assertNotIn("still loading", self.server.payloads[4]["messages"][-1]["content"])
         self.assertTrue(all(not row["cue"] and not row.get("artifact") for row in before))
-        self.assertIn(before[2]["office"]["notice"], self.server.payloads[-1]["messages"][-1]["content"])
+
         resumed = self.cli("--resume", session, "--headless", "--turns", "1")
         calls = len(self.server.payloads)
-        updated = list(archive.records(session))
-        self.assertEqual(updated[:4], before)
-        self.assertEqual(updated[-1]["turn"], 5)
-        self.assertGreaterEqual(updated[-1]["world"]["ticket"], before[-1]["world"]["ticket"])
-        self.assertEqual(self.cli("--replay", session, "--headless", "--speed", "100").stdout, run.stdout + resumed.stdout)
+        checked = list(archive.records(session))
+        self.assertEqual(checked[:4], before)
+        self.assertEqual(checked[-1]["turn"], 5)
+        self.assertGreaterEqual(checked[-1]["world"]["ticket"], first["world"]["ticket"])
+        self.assertNotIn("office_attempts", checked[-1])
+        replay = self.cli("--replay", session, "--headless", "--speed", "100")
+        self.assertEqual(replay.stdout, run.stdout + resumed.stdout)
+        self.assertNotIn("[NINEFOLD]", replay.stderr)
         self.assertEqual(len(self.server.payloads), calls)
 
     def test_legacy_office_tapes_still_replay(self):

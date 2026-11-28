@@ -1,3 +1,4 @@
+import json
 import queue
 import random
 import re
@@ -9,7 +10,7 @@ from math import ceil
 
 from .art import plate
 from .backend import BackendError, MAX_REPLY, ModelMissing
-from .office import OfficeLedger, valid_notice
+from .office import OfficeLedger, office_reply, valid_notice
 from .protocol import FORMATS
 from .rot import RotEngine
 from .settings import WINDOWS
@@ -104,6 +105,7 @@ class Dialogue:
         self.anchors = []
         self.anchor_until = 0
         self.last_cue = ""
+        self.office_update = ""
         self.rot = RotEngine(theme, settings)
         self.world = OfficeLedger() if theme.presentation == "office-ledger" and theme.performance == "ledger" else make_world(theme)
         self.turn = 0
@@ -168,6 +170,37 @@ class Dialogue:
         messages.append({"role": "user", "content": current})
         return messages
 
+    def office_messages(self, brief, incident):
+        role = self.role
+        stage = (incident or {}).get("stage", 0)
+        peer = self.last if self.turn and stage < 4 else ""
+        update = brief or self.office_update
+        prompt = getattr(self.theme, f"{role}_prompt")
+        if update:
+            prompt += f"\n\nOffice update: {update}"
+        messages = [{"role": "system", "content": prompt}]
+        budget = self.settings.history_chars - len(prompt) - min(len(peer), 360)
+        history = []
+        if stage < 3:
+            for inbound, reply in reversed(self.history[role]):
+                inbound, reply = inbound[-360:], reply[-360:]
+                budget -= len(inbound) + len(reply) + 24
+                if budget < 0:
+                    break
+                if inbound:
+                    history.append((inbound, reply))
+        for inbound, reply in reversed(history):
+            messages.extend(({"role": "user", "content": inbound}, {"role": "assistant", "content": reply}))
+        if self.settings.format == "chat":
+            other, speaker = ("Your employee", "the horrible boss") if role == "explorer" else (
+                "Your boss", "the exhausted employee")
+            current = f"{other} just texted:\n{peer[-360:]}\n\n" if peer else ""
+            current += f"Write only the next message you'd type as {speaker}."
+            messages.append({"role": "user", "content": current})
+        elif peer:
+            messages.append({"role": "user", "content": peer[-360:]})
+        return messages
+
     def accept(self, record):
         role = record["role"]
         intervention = record.get("rot") or {}
@@ -184,8 +217,15 @@ class Dialogue:
                     self.history[other].pop()
         if record.get("reset_history"):
             self.history[role].clear()
+        if isinstance(self.world, OfficeLedger):
+            inbound = self.last if self.turn and stage < 4 else ""
+            notice = (record.get("office") or {}).get("notice")
+            self.office_update = record["input"].partition("\n\n")[0].removeprefix("Office update: ") if (
+                notice and record["input"].startswith("Office update: ")) else ""
+        else:
+            inbound = clean(record["input"])
         self.last = clean(record["text"])
-        self.history[role].append((clean(record["input"]), self.last))
+        self.history[role].append((inbound, self.last))
         self.recent[role].append(self.last)
         self.turn = record["turn"]
         self.elapsed = record["elapsed"]
@@ -193,7 +233,7 @@ class Dialogue:
 
 
 def generation(backend, messages, role, labels, rejected, seal, instructions, *,
-               finish_sentences=False, token_limit=None):
+               finish_sentences=False, token_limit=None, raw_capture=None):
     """One producer per turn. A bounded mailbox applies backpressure."""
     inbox = queue.Queue(maxsize=32)
     stopped = threading.Event()
@@ -208,9 +248,9 @@ def generation(backend, messages, role, labels, rejected, seal, instructions, *,
         return False
 
     def run():
+        raw = ""
         try:
             backend.ready()
-            raw = ""
             value = ""
             visible = ""
             with closing(backend.respond(messages, role, labels, rejected, token_limit=token_limit)) as stream:
@@ -243,6 +283,9 @@ def generation(backend, messages, role, labels, rejected, seal, instructions, *,
             post(("missing", str(error)))
         except (BackendError, OSError) as error:
             post(("error", str(error)))
+        finally:
+            if raw_capture is not None:
+                raw_capture.append(raw)
 
     worker = threading.Thread(target=run, name="ollama-stream", daemon=True)
     worker.start()
@@ -271,6 +314,14 @@ def read_segment(backend, view, messages, labels, rejected, *, token_limit=None,
     return event, value
 
 
+def office_attempt(raw, number, reason):
+    # Keep escaped raw drafts small enough to share the bounded tape with the chat.
+    sample = raw[:768].encode("utf-8", "replace").decode()
+    while len(json.dumps(sample, ensure_ascii=False).encode()) > 1536:
+        sample = sample[:len(sample) // 2]
+    return {"attempt": number, "raw": sample, "clipped": len(raw) > len(sample), "rejection": reason}
+
+
 def live(backend, dialogue, archive, view, session, turns, deadline=float("inf")):
     settings, theme = dialogue.settings, dialogue.theme
     instructions = set().union(*(instruction_spans(getattr(theme, f"{role}_{field}"))
@@ -281,6 +332,7 @@ def live(backend, dialogue, archive, view, session, turns, deadline=float("inf")
     rot = dialogue.rot
     office = dialogue.world if isinstance(dialogue.world, OfficeLedger) else None
     diagnostics = Counter()
+    debug_attempts = deque(maxlen=3)
     cue = ""
     incident = artifact = None
     incident_at = 0
@@ -308,31 +360,36 @@ def live(backend, dialogue, archive, view, session, turns, deadline=float("inf")
             cue = random.choice([event for event in theme.mutations if event != dialogue.last_cue] or theme.mutations)
         style = (incident or {}).get("format", theme.presentation)
         role = dialogue.role
-        decision = None
-        token_limit = None
         if office:
             style, artifact = theme.presentation, None
-            recent = dialogue.recent[role]
-            decision = office.prepare(role, number, cue if valid_notice(cue) else "", recent, session)
-            previous = dialogue.last if dialogue.turn else ""
-            messages = [{"role": "system", "content": getattr(theme, f"{role}_prompt")}]
-            messages.append({"role": "user", "content": office.brief(decision, previous, recent)})
-            if decision.move in ("dismiss", "acknowledge", "apologize"):
-                token_limit = 22
+            decision = office.prepare(role, number, cue if valid_notice(cue) else "", session, retune=bool(incident))
+            brief = office.brief(decision)
+            if number == 1:
+                brief = f"{theme.seed} {brief}"
+            messages = dialogue.office_messages(brief, incident)
+            wire_input = (messages[-1]["content"] if messages[-1]["role"] == "user" else "")
+            if update := brief or dialogue.office_update:
+                wire_input = f"Office update: {update}\n\n{wire_input}"
         else:
             messages = dialogue.messages(cue, rejected, intervention=incident, artifact=artifact, style=style)
+            wire_input = messages[-1]["content"]
         label = getattr(theme, role)
         label = getattr(dialogue.world, "label", str)(label)
         peer = getattr(theme, ROLES[(dialogue.turn + 1) % 2])
+        labels = (peer, label)
+        if office:
+            labels = ("Employee", "Manager") if role == "explorer" else ("Manager", "Employee")
 
         began = time.monotonic()
         scene = {"format": style, "artifact": artifact, "rot": incident, "label": label}
         view.begin(role, label, "" if office else cue, scene)
         backend.start()
-        inbox, stopped, worker = generation(backend, messages, role, (peer, label), rejected,
-                                            theme.seal_signatures, instructions,
+        raw_capture = [] if office and view.debug else None
+        inbound_instructions = instructions | instruction_spans(messages[0]["content"]) if office else instructions
+        inbox, stopped, worker = generation(backend, messages, role, labels, rejected,
+                                            theme.seal_signatures, inbound_instructions,
                                             finish_sentences=style != "fragments" and theme.protects_sentences(role),
-                                            token_limit=token_limit)
+                                            raw_capture=raw_capture)
         try:
             event = "text"
             while True:
@@ -358,39 +415,34 @@ def live(backend, dialogue, archive, view, session, turns, deadline=float("inf")
             remedy = (f"run {launcher} --pull --model {settings.model}" if not settings.endpoint or WINDOWS
                       else "install the model on the configured loopback backend")
             raise ModelMissing(f"{value}; {remedy}")
-        if event == "error" and not office:
+        if event == "error":
             failures += 1
             delay = max(idle, min(30, 2 ** min(failures - 1, 5)))
             if backend.private and failures % 3 == 0:
                 backend.close()
             diagnostics["carrier-lost"] += 1
+            if office:
+                rejected += 1
+                if raw_capture:
+                    debug_attempts.append(office_attempt(raw_capture[0], rejected, "carrier lost"))
             view.cancel(f"CARRIER LOST / retry in {ceil(delay)}s", value)
             view.wait(max(0, min(delay, deadline - time.monotonic())))
             continue
-        failures = failures + 1 if office and event == "error" else 0
-        if failures:
-            idle = max(idle, min(30, 2 ** min(failures - 1, 5)))
-            if backend.private and failures % 3 == 0:
-                backend.close()
+        failures = 0
         if event == "trimmed":
             diagnostics["trimmed cutoff"] += 1
         fresh_scene = incident and incident["stage"] >= 3
         repeat_commands = dialogue.world and theme.performance in ("adventure", "shell") and role == "explorer"
         if office:
-            if event in ("done", "trimmed"):
-                value, issue = office.issue(value, role, decision, recent)
-            else:
-                value, issue = "", "office inference unavailable" if event == "error" else "rejected office reply"
+            value, issue = ("", value) if event == "rejected" else office_reply(value, role, dialogue.last)
+            if raw_capture:
+                debug_attempts.append(office_attempt(raw_capture[0], rejected + 1, issue))
         else:
             issue = value if event == "rejected" else degenerate(
                 value, () if fresh_scene or repeat_commands else dialogue.recent[role],
                 "" if fresh_scene or repeat_commands else dialogue.last)
         substitute = False
-        if office and issue:
-            substitute = True
-            diagnostics[issue] += 1
-            diagnostics["authored office reply"] += 1
-        elif issue:
+        if issue:
             rejected += 1
             diagnostics[issue] += 1
             fallback = getattr(dialogue.world, "fallback", None)
@@ -399,26 +451,30 @@ def live(backend, dialogue, archive, view, session, turns, deadline=float("inf")
                 substitute = True
                 diagnostics["in-world recovery"] += 1
         if issue and not substitute:
-            if rejected >= 2 and not incident:
+            if rejected >= 2 and not incident and not office:
                 cue = random.choice([mutation for mutation in theme.mutations if mutation != cue] or theme.mutations)
             delay = min(12, 0.7 * rejected)
             view.cancel(issue.upper(), "retuning")
             view.wait(max(0, min(max(delay, idle), deadline - time.monotonic())))
             continue
-        reset_history = rejected >= 2 and not incident
-        rejected = 0
+        reset_history = rejected >= 2 and not incident and not office
         if office:
-            if not substitute:
-                diagnostics["model office reply"] += 1
-            output = office.apply(decision, value, number, issue == "repeated office structure")
+            diagnostics["model office reply"] = 1
+            diagnostics["office regeneration attempts"] = rejected
+            diagnostics["regenerated office reply"] = int(rejected > 0)
+            diagnostics["office fallback replies"] = 0
+            diagnostics["procedural office dialogue"] = 0
+            office.apply(decision, number)
+            output = value
             scene["office"] = {"notice": decision.notice, "open_tasks": office.open_tasks, "overdue": office.overdue}
         else:
             output = dialogue.world.record(role, value, cue) if dialogue.world else value
-        rot.accept(output if office else value, number, incident)
+        rejected = 0
+        rot.accept(value, number, incident)
         record = {
             "version": 1, "id": session, "turn": number,
             "theme": theme.snapshot(), "model": settings.model,
-            "role": role, "input": messages[-1]["content"], "text": output, "cue": "" if office else cue,
+            "role": role, "input": wire_input, "text": output, "cue": "" if office else cue,
             "started": round(began - start, 3), "elapsed": round(ended - start, 3),
             "reset_history": reset_history,
             **scene, "rot_state": rot.state(),
@@ -429,7 +485,9 @@ def live(backend, dialogue, archive, view, session, turns, deadline=float("inf")
                              "glitch_chance": settings.glitch_chance},
         }
         if dialogue.world:
-            record.update(world=dialogue.world.snapshot(), rot_text=output if office else value)
+            record.update(world=dialogue.world.snapshot(), rot_text=value)
+        if office and raw_capture:
+            record["office_attempts"] = list(debug_attempts)
         archive.append(record)
         dialogue.accept(record)
         if office and cue:
@@ -441,5 +499,6 @@ def live(backend, dialogue, archive, view, session, turns, deadline=float("inf")
         incident = artifact = None
         superseded = []
         diagnostics.clear()
+        debug_attempts.clear()
         if end is None or dialogue.turn < end:
             view.wait(max(0, min(ended + max(settings.pause, idle), deadline) - time.monotonic()))

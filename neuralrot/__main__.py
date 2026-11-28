@@ -217,9 +217,14 @@ def main():
             for record in archive.records(session):
                 found = True
                 if record.get("rot") or record.get("diagnostics"):
-                    print(json.dumps({key: record.get(key) for key in ("id", "turn", "model", "rot",
-                                                                     "rot_state", "rot_attempts", "diagnostics", "metrics")},
-                                     ensure_ascii=True))
+                    detail = {key: record.get(key) for key in ("id", "turn", "model", "rot", "rot_state",
+                                                               "rot_attempts", "diagnostics", "metrics")}
+                    counts = record.get("diagnostics")
+                    if record.get("office") and isinstance(counts, dict) and "office regeneration attempts" in counts:
+                        detail["accepted"] = record["text"]
+                        if "office_attempts" in record:
+                            detail["office_attempts"] = record["office_attempts"]
+                    print(json.dumps(detail, ensure_ascii=True))
             if not found:
                 raise ValueError(f"no retained transmissions for {session}")
             return 0

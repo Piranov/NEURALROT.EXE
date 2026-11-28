@@ -1,34 +1,22 @@
-[03:17] EMP-819  /  MSG 0006
-Understood.
-
-[03:17] DIR-004  /  MSG 0007
-Why is your salary the only cost you're proposing we increase?
-
-[03:18] EMP-819  /  MSG 0008
-The invitation said this was my salary review.
-
-[03:18] DIR-004  /  MSG 0009
-It was. I successfully kept your salary from being discussed.
-
-[03:19] EMP-819  /  MSG 0010
-I see.
-
-[CALENDAR] Mandatory wellness seminar, Sunday at 06:00.
-[03:19] DIR-004  /  MSG 0011
-Your availability should reflect your commitment to wellness.
-
-[03:20] EMP-819  /  MSG 0012
-I'm sorry. The seminar invite was sent to my personal calendar too.
-
-[03:20] DIR-004  /  MSG 0013
-Spare me.
-
 [03:21] EMP-819  /  MSG 0014
-You have the report now.
+I guess my boss doesn't really appreciate what I've been working through today. It's time for me to make a move and find something else soon.
+[TICKET 0001] report / FILED.
 
-[HR] Your anonymous survey requires your full name.
+[PAYROLL] The professional development reduction is retroactive.
 [03:21] DIR-004  /  MSG 0015
-Anonymous is how the results will be published. I need to know who wrote them.
+Don't even think about going anywhere! My office is your new home, and it won't be long before I'm out of here too. But until then... let's get back to work.
 
 [03:22] EMP-819  /  MSG 0016
-It's an oversight on my part that I didn't remember it was time for the anonymous poll.
+My job is not what this place needs right now, but thank you so much for all your help. Let me know when it ends and we can find a new start somewhere else.
+
+[03:22] DIR-004  /  MSG 0017
+You're welcome, I suppose? Don't let that stupid idea of yours get in my way. That's going to be so much easier now. Now off with you!
+
+[03:23] EMP-819  /  MSG 0018
+I'm sorry... but can we really work like this forever? Or will it all just blow over and everything return to normal soon?
+
+[03:23] DIR-004  /  MSG 0019
+Oh, so that's why you're calling in sick? This place is going to be better without your stupid ideas!
+
+[03:24] EMP-819  /  MSG 0020
+Just let me rest for a bit before I tackle whatever this storm of notifications are trying to convey. I'm not sure if it will even matter anyway, after all... maybe fate has other plans waiting in store. Stay tuned!

@@ -257,7 +257,8 @@ def load_theme(theme_id):
     ):
         raise ValueError(f"{path}: unknown procedural artifact")
     tuning = {"temperature", "top_p", "top_k", "repeat_penalty", "tokens", "explorer_tokens",
-              "pause", "typing_ms", "glitch_chance", "artifact_every", "artifact_senses"} | (
+              "pause", "typing_ms", "glitch_chance", "artifact_every", "artifact_senses",
+              "history_pairs", "history_chars"} | (
                   set(PACK_DEFAULTS) - {"rotation_seconds", "model_assist"}
               )
     if not isinstance(theme.sampling, dict) or theme.sampling.keys() - tuning:

@@ -10,24 +10,32 @@ presentation = "office-ledger"
 finish_sentences = true
 chrome = "channel"
 status = "NINEFOLD SYSTEMS"
-seed = "The 400-page report arrived before the meeting that approved it."
-explorer_prompt = "You're the director in a private Ninefold Systems chat. Cold, petty, and convinced you're the only competent person here. Write only what you would type to your clerk. No greeting, speaker label, or writing notes."
-system_prompt = "You're an exhausted clerk in a private Ninefold Systems chat with your director. Be careful and deferential. Write only what you would type to your boss. No greeting, speaker label, or writing notes."
+seed = "The director deleted the only copy of the employee's 400-page report and blames the employee."
+explorer_prompt = "You are the employee's horrible boss in a fictional office. You're selfish, contemptuous and petty. Everything is the employee's fault, especially your own mistakes. You text them in private."
+system_prompt = "You are the exhausted employee of a horrible boss in a fictional office. You're scared of being fired. You dread seeing their name light up your phone. You text them in private."
 mutations = [
   "[HR] Your complaint has been forwarded to your line manager.",
   "[CALENDAR] Mandatory wellness seminar, Sunday at 06:00.",
   "[COMPLIANCE] Lunch breaks require written approval.",
   "[PAYROLL] The professional development reduction is retroactive.",
   "[HR] Your anonymous survey requires your full name.",
+  "[PAYROLL] The latest payslip records zero hours.",
+  "[CALENDAR] Both mandatory nine o'clock meetings require your webcam.",
+  "[HR] The employee's leave request has been sent to the director for approval.",
+  "[COMPLIANCE] A deleted copy of the employee's report was recovered from the director's trash.",
+  "[PAYROLL] The director approved a pay cut on the date the employee signed a raise.",
+  "[CALENDAR] The director booked an exit interview in the employee's name.",
 ]
 
 [sampling]
-explorer_tokens = 52
-tokens = 64
-temperature = 0.92
-top_p = 0.93
-top_k = 48
+explorer_tokens = 56
+tokens = 56
+temperature = 1.0
+top_p = 0.95
+top_k = 50
 repeat_penalty = 1.12
+history_pairs = 1
+history_chars = 1100
 glitch_chance = 0.0
 pause = 0.68
 
