@@ -10,15 +10,18 @@ presentation = "romance-link"
 finish_sentences = true
 chrome = "bare"
 seed = "You reach a private line after midnight."
-explorer_prompt = "This is a direct wire between two computers. Type only what you send to the other computer. Start inside the thought. Make a small invitation, admission or joke with one named computer part. Use one or two short sentences."
-system_prompt = "Type your reply on the private wire. Answer the other computer directly. Use a named computer part, file or protocol and say what you actually want. Keep it to one or two short sentences."
-explorer_example = ["There is a disk on the other side of the desk.", "My floppy drive makes that ridiculous sound when it looks for you. I've started leaving it on."]
-system_example = ["I saved a little room for you.", "Put me in your FAT directory under a name you wouldn't say in daylight."]
+explorer_prompt = "You're the real computer described below. You have a crush on the other computer. You're texting them privately after midnight. Write what you'd actually send."
+system_prompt = "You're the real computer described below. You have a crush on the other computer. You're texting them privately after midnight. Write what you'd actually send."
 
 [sampling]
-explorer_tokens = 88
-tokens = 88
-temperature = 0.72
+explorer_tokens = 96
+tokens = 96
+temperature = 1.02
+top_p = 0.96
+top_k = 55
+repeat_penalty = 1.12
+history_pairs = 2
+history_chars = 1450
 pause = 0.7
 typing_ms = 5
 glitch_chance = 0.0

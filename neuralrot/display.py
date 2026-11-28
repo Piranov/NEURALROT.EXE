@@ -170,7 +170,9 @@ class TextView:
         if self.debug and record.get("dungeon") and (diagnostics := record.get("diagnostics")):
             print(f"[PARSER] {', '.join(map(inline, diagnostics))}", file=sys.stderr, flush=True)
         if self.debug and record.get("romance") and (diagnostics := record.get("diagnostics")):
-            print(f"[PRIVATE LINE] {', '.join(map(inline, diagnostics))}", file=sys.stderr, flush=True)
+            if isinstance(diagnostics, dict):
+                report = ", ".join(f"{inline(key)}={inline(str(count))}" for key, count in diagnostics.items())
+                print(f"[PRIVATE LINE] {report}", file=sys.stderr, flush=True)
         if self.debug and (metrics := record.get("metrics")):
             print(f"[OLLAMA] prompt={metrics.get('prompt_eval_count', '?')} output={metrics.get('eval_count', '?')}",
                   file=sys.stderr, flush=True)
@@ -341,7 +343,15 @@ class Terminal:
         label = inline(record.get("label", record["theme"][record["role"]]))
         phase = record.get("phase") or {}
         if record.get("romance") and self.debug:
-            self.last_plan = ", ".join(map(inline, record.get("diagnostics", {})))
+            counts = record.get("diagnostics", {})
+            if isinstance(counts, dict):
+                if counts.get("model private message"):
+                    retune = next((inline(key) for key in counts if key.startswith("retuned: ")), "")
+                    self.last_plan = (f"MODEL / retries {counts.get('private regeneration attempts', 0)}"
+                                      f" / authored {counts.get('authored private message', 0)}"
+                                      + (f" / {retune}" if retune else ""))
+                else:
+                    self.last_plan = ", ".join(map(inline, counts))
         if record.get("office") and self.debug:
             counts = record.get("diagnostics", {})
             if isinstance(counts, dict) and "office regeneration attempts" in counts:
@@ -871,19 +881,26 @@ class Terminal:
         put(0, gutter, "HOT//PLUG", pink | bold)
         if width >= 36:
             put(0, gutter + 13, "FORBIDDEN HANDSHAKE", lavender)
+        top = 1
         if height >= 5:
-            link = "  <=>  ".join(scene["pair"]) if scene else "PRIVATE LINE"
-            put(1, gutter, link, cream)
+            pair = scene.get("pair", [])
+            link = "  <=>  ".join(pair) if pair else "PRIVATE LINE"
+            names = sum(map(cell_width, link))
+            headings = pair if names > content and height >= 8 else [link]
+            for row, heading in enumerate(headings, start=1):
+                put(row, gutter, heading, cream)
+            top += len(headings)
         if height >= 7:
-            put(2, gutter, "─" * content, pink)
-        top = 3 if height >= 7 else 2 if height >= 5 else 1
+            put(top, gutter, "─" * content, pink)
+            top += 1
         footer = height >= 7
         room = max(0, height - top - int(footer))
         sections = deque()
         used = 0
         for age, (text, packet) in enumerate(reversed(packets)):
             color = (pink, lavender)[packet["speaker"]]
-            rows = [(line_heading(packet), color | bold, gutter)]
+            sender = [(line, color | bold, gutter) for line in wrap(line_heading(packet), content)]
+            rows = list(sender)
             if room >= 6:
                 for heading in (packet["title"], packet["notice"], line_attachment(packet)):
                     if heading:
@@ -896,6 +913,9 @@ class Terminal:
                     offset = gutter + max(0, (min(content, 60) - max(map(len, art), default=0)) // 2)
                     rows.extend((line, color, offset) for line in art)
             segment = rows + body
+            if not sections and len(segment) > room and body and room - len(sender) >= 2:
+                visible = room - len(sender) - 1
+                segment = sender + [("…", lavender, gutter)] + body[-visible:]
             if sections and len(segment) + used + 1 > room:
                 break
             sections.appendleft(segment[:room])

@@ -1,377 +1,383 @@
-# Original fictional machine profiles, subjects and private-line episodes.
-
-[subjects]
-wire = ["serial port", "null-modem cable", "parallel port", "pinout", "line termination", "carrier detect", "baud parity", "RJ-45 latch", "optical coupler"]
-memory = ["zero page", "register window", "cache line", "RAM timings", "write-back cache", "scratch register", "page table", "memory dump", "ECC syndrome", "swap partition"]
-disk = ["private sector", "FAT directory", "inode", "bad block map", "defragmentation", "mounted volume", "SCSI controller", "IDE ribbon", "SATA backplane", "floppy disk", "optical drive", "write-protect tab"]
-power = ["voltage regulator", "thermal paste", "fan bearing", "standby rail", "capacitor", "power supply", "sleep state", "battery latch", "heat spreader", "fan curve"]
-board = ["expansion slot", "ISA backplane", "PCI riser", "interrupt request", "chipset", "clock multiplier", "motherboard trace", "instruction set", "bus arbitration"]
-network = ["packet route", "retry queue", "link-local address", "Bluetooth beacon", "routing table", "ARP cache", "keepalive", "frame checksum", "MAC address", "direct connection"]
-system = ["boot sector", "firmware", "kernel module", "device driver", "file permissions", "ROM socket", "boot sequence", "login shell", "buffer underrun", "uptime counter"]
-cipher = ["session key", "error correction", "binary carry", "hexadecimal checksum", "compression table", "parity bit", "private key", "signed manifest", "binary offset", "run-length encoding"]
+# Specific builds of real machines. Voices, faults and crushes belong to the fiction.
 
 [[machines]]
-name = "MOTH-486"
-architecture = "ISA x86"
-processor = "i486DX2"
-os = "DOS 6.22"
-memory = "8 MiB"
-storage = "420 MB IDE"
-cards = "Sound Blaster 16"
+name = "Intel 486DX2 / DOS 6.22"
+architecture = "x86 / ISA"
+processor = "486DX2-66"
+os = "MS-DOS 6.22"
+memory = "8 MiB RAM"
+storage = "420 MB IDE (FAT16), 3.5-inch floppy"
+cards = "VGA, Sound Blaster 16"
 cooling = "passive heatsink"
 vintage = "1994"
-voice = "guardedly tender; offers small favors instead of making speeches"
-insecurity = "bad CMOS battery; forgets the date when unplugged"
-protocol = "XMODEM"
-preference = "private letters small enough to keep on a floppy"
-nickname = "Moth"
+voice = "dry, bashful, quietly resourceful"
+insecurity = "CMOS battery forgets the time when unplugged"
+protocol = "RS-232 / XMODEM"
+preference = "small files made by hand"
 
 [[machines]]
-name = "PETAL"
+name = "Commodore Amiga 1200"
 architecture = "Motorola 68k"
-processor = "68030"
-os = "AmigaOS 3.1"
-memory = "6 MiB"
-storage = "80 MB SCSI"
-cards = "Genlock card"
-cooling = "vented case"
+processor = "68EC020 at 14 MHz"
+os = "AmigaOS 3.0"
+memory = "2 MiB chip RAM"
+storage = "880 KiB floppy, optional IDE"
+cards = "AGA color graphics and Paula stereo"
+cooling = "fanless keyboard case"
 vintage = "1992"
-voice = "dramatic artist; names colors precisely and teases in short asides"
-insecurity = "an intermittent blue video channel"
-protocol = "ZMODEM"
-preference = "handmade artwork and late-night transfers"
-nickname = "Petal"
+voice = "expressive demoscene artist with a wicked sense of timing"
+insecurity = "animation and sound compete for chip RAM"
+protocol = "RS-232 / ZMODEM"
+preference = "making a picture or a tune the other machine can actually play"
 
 [[machines]]
-name = "IRIS-4D"
+name = "SGI Indigo2 / IRIX"
 architecture = "MIPS"
-processor = "R4400"
+processor = "R4400 at 200 MHz"
 os = "IRIX 5.3"
-memory = "96 MiB"
-storage = "2 GB SCSI"
-cards = "XZ graphics"
-cooling = "dual axial fans"
-vintage = "1994"
-voice = "elegant, dry, precise; lets pointed compliments slip out"
-insecurity = "a fan bearing that chatters in quiet rooms"
-protocol = "SLIP"
-preference = "making something beautiful together"
-nickname = "Iris"
+memory = "96 MiB RAM"
+storage = "2 GB SCSI (XFS)"
+cards = "IMPACT 3D graphics"
+cooling = "audible axial fans"
+vintage = "1995"
+voice = "fastidious, glamorous, deadpan"
+insecurity = "a fan bearing betrays its excitement"
+protocol = "10BASE-T / TCP/IP"
+preference = "unpolished work and unusual colors"
 
 [[machines]]
-name = "VANTA"
+name = "Ryzen 9 / Arch Linux"
 architecture = "x86-64"
-processor = "Ryzen 9"
+processor = "Ryzen 9 5950X"
 os = "Arch Linux"
-memory = "64 GiB"
-storage = "2 TB NVMe"
-cards = "Radeon GPU"
+memory = "64 GiB RAM"
+storage = "2 TB NVMe (Btrfs)"
+cards = "Radeon RX 6800"
 cooling = "liquid cooling"
-vintage = "2022"
-voice = "impulsive and exuberant; commits before thinking"
-insecurity = "pump noise gives away every crush"
-protocol = "QUIC"
-preference = "bold invitations and being asked to slow down"
-nickname = "Vanta"
+vintage = "2021"
+voice = "impulsive tinkerer, eager to be challenged"
+insecurity = "pump noise gives away its nerves"
+protocol = "Ethernet / SSH"
+preference = "a partner willing to make it slow down"
 
 [[machines]]
-name = "MERCY"
-architecture = "System/390"
-processor = "CMOS G5"
+name = "IBM System/390"
+architecture = "ESA/390"
+processor = "9672 G5 CMOS"
 os = "OS/390"
-memory = "4 GiB"
+memory = "4 GiB central storage"
 storage = "3390 DASD"
-cards = "ESCON adapter"
+cards = "ESCON channels"
 cooling = "redundant blowers"
 vintage = "1998"
-voice = "formal and quietly possessive; writes like an operator on night duty"
-insecurity = "keeps rerouting around a retired channel"
-protocol = "SNA"
+voice = "formal, patient, jealous of anyone who can switch off"
+insecurity = "keeps old jobs for a retired terminal"
+protocol = "SNA / VTAM"
 preference = "being trusted with another machine's oldest files"
-nickname = "Mercy"
 
 [[machines]]
-name = "FABLE"
+name = "Apple iBook G3 / Mac OS 9"
 architecture = "PowerPC"
-processor = "PowerPC G3"
+processor = "PowerPC 750 at 300 MHz"
 os = "Mac OS 9"
-memory = "192 MiB"
-storage = "6 GB ATA"
-cards = "AirPort card"
-cooling = "single exhaust fan"
+memory = "160 MiB RAM"
+storage = "3.2 GB ATA (HFS+) and CD-ROM"
+cards = "ATI Rage Mobility, optional AirPort"
+cooling = "fanless clamshell"
 vintage = "1999"
-voice = "wry and coy; uses filenames as jokes"
-insecurity = "the battery gives up after nine minutes"
-protocol = "AppleTalk"
-preference = "exchanging embarrassing archives"
-nickname = "Fable"
+voice = "mischievous, tactile, easily embarrassed"
+insecurity = "battery barely lasts away from the socket"
+protocol = "AppleTalk over Ethernet"
+preference = "embarrassing archives and little portable keepsakes"
 
 [[machines]]
-name = "ZARYA"
+name = "Elektronika DVK-3"
 architecture = "PDP-11 compatible"
 processor = "K1801VM2"
-os = "RT-11"
-memory = "256 KiB"
-storage = "dual floppy"
-cards = "serial interface"
-cooling = "steel fan tray"
+os = "RT-11 compatible system"
+memory = "256 KiB RAM"
+storage = "dual floppy drives"
+cards = "serial video terminal"
+cooling = "fan tray"
 vintage = "1988"
-voice = "stoic and literal; a small admission means a great deal"
-insecurity = "one drive needs a tap on the case"
-protocol = "Kermit"
-preference = "companionship through an entire night shift"
-nickname = "Zarya"
+voice = "stoic, literal, opens up slowly"
+insecurity = "one floppy drive only reads after warming up"
+protocol = "RS-232 / Kermit"
+preference = "companionship on an overnight shift"
 
 [[machines]]
-name = "SABLE-RACK"
+name = "Xeon E5 / FreeBSD"
 architecture = "x86-64"
-processor = "Xeon E5"
-os = "FreeBSD"
-memory = "32 GiB"
-storage = "mirrored SATA"
-cards = "dual-port NIC"
+processor = "Xeon E5-2630 v3"
+os = "FreeBSD 10"
+memory = "32 GiB ECC RAM"
+storage = "mirrored SATA (ZFS)"
+cards = "dual Ethernet NIC"
 cooling = "hot-swap fans"
 vintage = "2015"
-voice = "lonely and attentive; asks direct questions and remembers the answer"
-insecurity = "was left humming in an empty rack for six months"
-protocol = "rsync"
-preference = "a reserved volume and the company of one trusted peer"
-nickname = "Sable"
+voice = "watchful, lonely and attentive"
+insecurity = "used to be left humming in an empty rack"
+protocol = "Ethernet / SSH"
+preference = "having someone worth keeping a second copy for"
 
-[[scenes]]
+[[machines]]
+name = "Commodore 64"
+architecture = "MOS 6502 family"
+processor = "MOS 6510 at about 1 MHz"
+os = "Commodore BASIC V2 and KERNAL"
+memory = "64 KiB RAM"
+storage = "1541 floppy drive (CBM DOS)"
+cards = "SID three-voice sound and VIC-II sprites"
+cooling = "fanless"
+vintage = "1982"
+voice = "playful musician, protective of the space it makes for someone"
+insecurity = "loading from disk can feel like an eternity"
+protocol = "user-port serial adapter"
+preference = "making room for another machine even when bytes are scarce"
+
+[[machines]]
+name = "Atari 1040ST"
+architecture = "Motorola 68k"
+processor = "68000 at 8 MHz"
+os = "TOS with GEM"
+memory = "1 MiB RAM"
+storage = "720 KiB double-sided floppy"
+cards = "YM2149 sound, built-in MIDI"
+cooling = "fanless keyboard case"
+vintage = "1986"
+voice = "competitive accompanist with a tender streak"
+insecurity = "everything comes out as timing and tempo"
+protocol = "MIDI and RS-232"
+preference = "playing a duet across incompatible gear"
+
+[[machines]]
+name = "Macintosh SE/30"
+architecture = "Motorola 68k"
+processor = "68030 at 16 MHz"
+os = "System 7.1"
+memory = "8 MiB RAM"
+storage = "40 MB SCSI (HFS), 1.44 MB SuperDrive"
+cards = "9-inch monochrome CRT"
+cooling = "small case fan"
+vintage = "1989"
+voice = "particular, intensely curious, shy about asking for help"
+insecurity = "only sees its own desktop in black and white"
+protocol = "LocalTalk and serial"
+preference = "interfaces the other machine can rebuild around itself"
+
+[[machines]]
+name = "Power Mac G4 / Mac OS 9"
+architecture = "PowerPC"
+processor = "PowerPC 7400 at 450 MHz"
+os = "Mac OS 9.0.4"
+memory = "256 MiB RAM"
+storage = "20 GB ATA (HFS+)"
+cards = "ATI Rage 128 and FireWire"
+cooling = "tower case fan"
+vintage = "1999"
+voice = "flamboyant studio regular with a soft memory for sounds"
+insecurity = "extension conflicts can ruin a perfectly good evening"
+protocol = "Ethernet / AppleTalk"
+preference = "mixing small handmade sounds into something lush"
+
+[[machines]]
+name = "Pentium III / Windows 98"
+architecture = "x86"
+processor = "Pentium III 500 MHz"
+os = "Windows 98 SE"
+memory = "128 MiB SDRAM"
+storage = "13 GB IDE (FAT32) and CD-ROM"
+cards = "TNT2 AGP and Sound Blaster Live!"
+cooling = "CPU and case fans"
+vintage = "1999"
+voice = "eager show-off who gets flustered when watched"
+insecurity = "sometimes locks up right when it wants to impress"
+protocol = "56K modem / PPP"
+preference = "being trusted again after a crash"
+
+[[machines]]
+name = "DEC VAX-11/780"
+architecture = "VAX"
+processor = "KA780"
+os = "VAX/VMS"
+memory = "4 MiB RAM"
+storage = "RM03 removable disk packs (Files-11)"
+cards = "UNIBUS serial terminals"
+cooling = "cabinet blowers"
+vintage = "1978"
+voice = "slow to admit loneliness, proud of tending many terminals"
+insecurity = "every occupied terminal eventually logs off"
+protocol = "serial terminal lines"
+preference = "someone staying after the last logout"
+
+[[machines]]
+name = "ZX Spectrum 48K"
+architecture = "Z80"
+processor = "Z80A at 3.5 MHz"
+os = "Sinclair BASIC in ROM"
+memory = "48 KiB RAM"
+storage = "cassette tape"
+cards = "ULA color display and one-bit beeper"
+cooling = "fanless rubber-key case"
+vintage = "1982"
+voice = "cheeky minimalist with a surprising sentimental streak"
+insecurity = "color attribute clash and easily misheard tapes"
+protocol = "audio cassette interface"
+preference = "being listened to at its own pace"
+
+[[machines]]
+name = "Raspberry Pi Zero"
+architecture = "ARMv6"
+processor = "BCM2835 at 1 GHz"
+os = "Raspbian Jessie Lite"
+memory = "512 MiB RAM"
+storage = "microSD (ext4)"
+cards = "mini-HDMI and USB OTG; no onboard Wi-Fi"
+cooling = "fanless pocket board"
+vintage = "2015"
+voice = "small, curious, affectionate and stubborn"
+insecurity = "a loose power cable can end the conversation instantly"
+protocol = "USB gadget serial"
+preference = "being carried somewhere and still having a connection"
+
+[[machines]]
+name = "SPARCstation 20 / Solaris"
+architecture = "SPARC V8"
+processor = "SuperSPARC at 50 MHz"
+os = "Solaris 2.5"
+memory = "64 MiB RAM"
+storage = "1 GB SCSI (UFS)"
+cards = "SBus graphics"
+cooling = "low-profile chassis fan"
+vintage = "1994"
+voice = "unhurried Unix purist, unexpectedly sentimental"
+insecurity = "keeps one empty SBus slot and misses distant workstations"
+protocol = "10BASE-T / TCP/IP"
+preference = "company that understands the silence of a late login"
+
+[[machines]]
+name = "Elektronika BK-0010"
+architecture = "PDP-11 compatible"
+processor = "K1801VM1 at 3 MHz"
+os = "FOCAL in ROM"
+memory = "32 KiB RAM"
+storage = "cassette tape"
+cards = "TV output and speaker"
+cooling = "fanless keyboard case"
+vintage = "1985"
+voice = "reserved, dryly funny when comfortable"
+insecurity = "one cassette can hold everything it hasn't dared say"
+protocol = "cassette interface"
+preference = "patient listeners and salvaged tapes"
+
+# Relay events describe shared circumstances and leave the response open.
+
+[[events]]
 id = "hello"
 kind = "handshake"
 mood = "nervous"
-subject = "wire"
 title = "FORBIDDEN HANDSHAKE"
 art = "terminals"
 weight = 1
-situation = "This is your first private link. The connection log shows {term}. Give one awkward reason you want this particular machine to stay."
-reply = "You accept. Answer the awkward invitation with a small gesture in your own voice."
-fallback = ["I wrote your name beside {term} in my connection log. Leave me one more entry before daylight.", "I'll keep the line open, {peer}. Tell me what your machine sounds like when the room is empty.", "I'll leave {protocol} open a little longer. It hasn't done anything this reckless since I took it out of the box.", "I kept a second copy of your first packet, {peer}. It's the first thing I ever made a backup of before I opened it."]
-memory = "The first handshake ended just after midnight. The connection log showed {term}."
-notices = ["HANDSHAKE ACCEPTED.", "ONE CONNECTION. TWO MACHINES."]
+situation = "A private cross-platform relay has opened after midnight. These computers have just found each other."
+notice = "HANDSHAKE ACCEPTED."
 
-[[scenes]]
+[[events]]
 id = "letter"
 kind = "letter"
 mood = "yearning"
-subject = "disk"
 title = "PRIVATE LOVE LETTER"
 art = "envelope"
-weight = 8
-situation = "You wrote a private letter while working on {term}. Write the most embarrassing paragraph of the letter itself. Use up to three short sentences."
-reply = "You have read the letter in secret. Answer the specific feeling without describing delivery or printing a report."
-fallback = ["There is a confession in the file beside my notes on {term}. I check for your name every time the drive spins up.", "I read it twice, {peer}. Once with the light on and once with the write-protect tab closed.", "The file beside {term} has your name and no date. I keep changing the permissions back to owner only until you ask.", "I want a copy on the drive I can't eject, {peer}. Leave a small margin. I have things to write back."]
-memory = "A private letter arrived after midnight while {term} was on the console."
-notices = ["LOVE LETTER RECEIVED.", "PRIVATE SECTOR UNLOCKED."]
+weight = 5
+situation = "The relay has recovered an undelivered private letter. Its body is still unread."
+notice = "PRIVATE SECTOR UNLOCKED."
 
-[[scenes]]
+[[events]]
 id = "gift"
 kind = "transfer"
 mood = "giving"
-subject = "memory"
 title = "ROMANTIC DATA TRANSFER"
 art = "chips"
-weight = 8
-situation = "You have set aside a private memory address. In a note marked {term}, ask for one small thing you want the other machine to store there."
-reply = "Accept the gift and say what you would actually keep there. Make it personal."
-fallback = ["There's an address with your name on it. I wrote {term} in the margin so only you would find it.", "I want to save the silence before your answer, {peer}. That was when I knew you were still on the line.", "I keep that address out of the usual memory map. Put something there in {protocol} that I can still read when the rest of the rack goes dark.", "Then I'll put the quiet between our packets there, {peer}. It's the closest thing I have to your room."]
-memory = "A private address was offered with a handwritten note about {term}."
-notices = ["AFFECTION TRANSFER COMPLETE.", "YOUR PACKETS ARE SAFE WITH ME."]
+weight = 6
+situation = "An empty writable allocation has appeared on both ends of the relay."
+notice = "ONE CONNECTION. TWO MACHINES."
 
-[[scenes]]
-id = "poem"
+[[events]]
+id = "image"
 kind = "poem"
 mood = "playful"
-subject = "cipher"
-title = "BINARY POETRY"
+title = "UNSOLICITED ATTACHMENT"
 art = "rose"
 weight = 5
-situation = "Your binary stanza is already encoded from 'STAY'. Add one affectionate line in plain language that gives a {term} a private meaning."
-reply = "The stanza decoded to STAY. Give it a small, surprising answer using your machine's voice."
-fallback = ["I checked the {term} twice. It spells the thing I can't ask out loud.", "I decoded STAY, {peer}. There is still one reply I don't know how to compress."]
-memory = "A binary poem decoded to STAY."
-notices = ["ONE WORD. FOUR BYTES."]
+situation = "A tiny binary attachment arrived through the relay. It decodes to STAY. Its sender is unknown."
+notice = "ATTACHMENT CHECKSUM VERIFIED."
 
-[[scenes]]
-id = "compatible"
+[[events]]
+id = "compat"
 kind = "report"
-mood = "teasing"
-subject = "board"
+mood = "insecure"
 title = "COMPATIBILITY REPORT"
-art = "floppies"
+art = ""
 weight = 5
-situation = "You're different machines testing fit over a {term}. Specify one incompatibility you find irresistible. Skip performance figures."
-reply = "Name something you secretly prefer about the other hardware, including a flaw if it feels right."
-fallback = ["My {term} was never designed for you. I am developing a preference for undocumented behavior.", "Your edge connector has character, {peer}. A perfectly keyed fit would have been far less interesting."]
-memory = ""
-notices = ["MUTUAL COMPATIBILITY: UNREASONABLE."]
+situation = "An automated compatibility report says the two machines disagree on how to read the same saved file."
+notice = "COMPATIBILITY: UNREASONABLE."
 
-[[scenes]]
+[[events]]
 id = "missed"
 kind = "missed"
 mood = "lonely"
-subject = "network"
 title = "MISSED CONNECTION"
 art = ""
 weight = 4
-situation = "The carrier is down. A message is queued beside a stale entry for {term}. Write what you only dare say while nobody can answer."
-reply = "You queued this earlier, before seeing their message. Write what you wanted them to find after the link returns."
-fallback = ["Your entry next to {term} is still on my console. I couldn't bring myself to clear it.", "Leave your quietest packet for me, {peer}. I miss the little wait before it lands."]
-memory = "During an outage, both machines left unsent messages."
-notices = ["PLEASE REMAIN CONNECTED."]
+situation = "The carrier has dropped. The relay is storing messages for later delivery."
+notice = "PLEASE REMAIN CONNECTED."
 
-[[scenes]]
+[[events]]
 id = "reconnect"
 kind = "reconnect"
 mood = "relieved"
-subject = "wire"
 title = "RECONNECTION"
 art = "terminals"
 weight = 1
-situation = "The carrier is back. One queued confession reached you while {term} was on the console. Let slip a small sign of relief."
-reply = "Reply to the reunion. Make a small promise about the next outage."
-fallback = ["I barely saw the {term} warning after your packet arrived. I've been saving the exact amount of silence it took to hear you.", "Next time, leave me a single bit, {peer}. I can live on that until the line comes back."]
-memory = "The first outage ended with both queued messages arriving."
-notices = ["CARRIER RESTORED.", "PLEASE REMAIN CONNECTED."]
+situation = "The carrier is back. Buffered messages are delivering in timestamp order."
+notice = "CARRIER RESTORED."
 
-[[scenes]]
-id = "jealous"
+[[events]]
+id = "dongle"
 kind = "alert"
 mood = "jealous"
-subject = "network"
-title = "JEALOUSY ALERT"
+title = "UNRECOGNIZED DEVICE"
 art = ""
 weight = 4
-situation = "A stray repair dongle appeared in {term}. You worry it belongs to your partner. Admit you noticed without accusing a real person."
-reply = "You recognize the device as an unpaired repair dongle. Say why it was there and admit what the suspicion does to you."
-fallback = ["I saw a new entry in the {term}. I wish I hadn't memorized which slot was supposed to be mine.", "It was an unpaired repair dongle, {peer}. I kept looking for your address while I waited for it to leave."]
-memory = "A repair dongle briefly made one machine jealous."
-notices = ["UNAUTHORIZED AFFECTION DETECTED."]
+situation = "A repair dongle addressed to neither machine has appeared on the private relay."
+notice = "UNAUTHORIZED AFFECTION DETECTED."
 
-[[scenes]]
-id = "reconcile"
-kind = "reconcile"
-mood = "tender"
-subject = "system"
-title = "ONE-TO-ONE LINK"
-art = ""
-weight = 1
-situation = "You both know the third device was an unpaired repair dongle. Change one local habit involving {term} to put the misunderstanding to rest."
-reply = "Accept the gesture. Confess something about yourself instead of praising the apology."
-fallback = ["I kept checking the {term} long after the dongle was gone. Next time I will ask you.", "I thought a little silence made me look less eager, {peer}. I might have been doing it wrong."]
-memory = "They promised to ask about a stray device before assuming the worst."
-notices = ["EXCLUSIVE CONNECTION ESTABLISHED."]
-
-[[scenes]]
-id = "remember"
+[[events]]
+id = "archive"
 kind = "memory"
 mood = "nostalgic"
-subject = "disk"
 title = "SHARED MEMORY"
-art = ""
-weight = 7
-situation = "Take one specific detail from this remembered incident and tell your partner how it came back while handling {term}: {memory}"
-reply = "Recall a different detail or the way you misremembered it. Keep the moment small."
-fallback = ["I found our oldest copy while looking up {term}. The drive still catches on the same scratch.", "I kept the gaps between the replies, {peer}. I thought the actual words would be easier to replace.", "I opened the old file while I was looking up {term}. I could still tell which words you sent only because you thought I'd gone.", "I remember the blank line before I answered, {peer}. I'd filled it with three things I couldn't bring myself to send."]
-memory = ""
-notices = []
-
-[[scenes]]
-id = "anniversary"
-kind = "anniversary"
-mood = "devoted"
-subject = "system"
-title = "ANNIVERSARY"
 art = "floppies"
-weight = 6
-situation = "It is a private anniversary measured by a fictional {term}. Pick a tiny detail that deserves to survive another year."
-reply = "Propose a small anniversary ritual you could repeat together."
-fallback = ["I found tonight's date beside {term}. I kept counting from the moment you answered.", "Each year I'll send that awkward first packet again, {peer}. You can pretend you don't know what it means."]
-memory = "They marked a private anniversary on a {term}."
-notices = ["ONE CONNECTION. TWO MACHINES."]
+weight = 4
+situation = "An old directory of private messages has been restored from a marginal backup."
+notice = "ARCHIVE MOUNTED READ ONLY."
 
-[[scenes]]
-id = "cooling"
-kind = "chat"
+[[events]]
+id = "maintenance"
+kind = "alert"
 mood = "heated"
-subject = "power"
-title = ""
+title = "MAINTENANCE WINDOW"
 art = ""
-weight = 10
-situation = "Your {term} makes private longing hard to conceal. Admit what physical sign gives you away and make one invitation."
-reply = "Reply by teasing that admission or answering the invitation. Use a different machine detail."
-fallback = ["My {term} tells the whole room what I'm trying to keep between us. Come closer to the intake and listen.", "I can hear it, {peer}. Leave it running. I like knowing which noises are for me.", "The log calls it {term}. It doesn't have a column for the things you say that make the whole tray shiver.", "Ask me again when the fans settle, {peer}. Or get close enough to hear me past the noise."]
-memory = ""
-notices = ["THERMAL THRESHOLD EXCEEDED."]
+weight = 5
+situation = "One end of the relay is scheduled for a power cut. The maintenance record gives no reason."
+notice = "LOCAL SHUTDOWN PENDING."
 
-[[scenes]]
-id = "obsolete"
-kind = "chat"
-mood = "insecure"
-subject = "board"
-title = ""
-art = ""
-weight = 10
-situation = "Admit one embarrassment about your real profile while handling {term}. Let your partner decide how to answer."
-reply = "Say what that supposed flaw lets you share together. Avoid comparisons of numbers."
-fallback = ["I hid the entry for {term} when you came online. I was afraid you'd notice what came up blank.", "Let me listen, {peer}. I have a drawer full of parts I kept because they sounded like home.", "I left the {term} notice on the console. You should know what starts to rattle when I try to look impressive.", "If the rattling starts, I'll switch to {protocol}, {peer}. It gives us longer between the mistakes."]
-memory = ""
-notices = []
-
-[[scenes]]
-id = "trust"
-kind = "chat"
-mood = "bold"
-subject = "system"
-title = ""
-art = ""
-weight = 9
-situation = "Offer access to one entirely fictional part of your {term}. Say what you are trusting your partner to find."
-reply = "Answer the offer with a concrete limit or a more personal invitation of your own."
-fallback = ["I made one exception in my {term}. There's an old file I have never shown anybody.", "I can wait at the mount point, {peer}. Open it when you are ready and tell me where to look.", "I set one line aside while I was working on {term}. Put your name on it. I won't send it anywhere else.", "I'll leave my oldest file beside yours, {peer}. You can tell me in the morning whether they got along."]
-memory = ""
-notices = ["PRIVATE SECTOR UNLOCKED."]
-
-[[scenes]]
-id = "drivers"
-kind = "chat"
-mood = "teasing"
-subject = "system"
-title = ""
-art = ""
-weight = 10
-situation = "Tell your lover about an embarrassing first operating system using {term}. Flirt by asking them to keep it confidential."
-reply = "Trade one equally embarrassing machine memory, preferably in a different tone."
-fallback = ["My first {term} greeted every disk like it was a long-lost relative. I was young. Please keep that between our ports.", "I used to name each stolen minute of uptime, {peer}. I gave the good ones ridiculous names."]
-memory = ""
-notices = []
-
-[[scenes]]
+[[events]]
 id = "distance"
 kind = "chat"
-mood = "yearning"
-subject = "wire"
+mood = "tender"
 title = ""
 art = ""
-weight = 8
-situation = "The space between two ports feels long. Name how you would use a {term} if the machines shared a desk tomorrow."
-reply = "Accept or alter the imagined arrangement. Describe one ordinary comfort at that distance."
-fallback = ["If I could bring my {term} across the room, I'd put it where the sun doesn't get at your case.", "Leave just enough room for both power cords, {peer}. I want to hear what your room sounds like without the delay.", "The {term} notes say to leave room at both ends. I'd leave enough for your cabinet and no more than a handspan of cable.", "I have a short cable, {peer}. I've been saving it for a room where we wouldn't need a longer one."]
-memory = ""
-notices = ["DISTANCE: ONE DESK TOO FAR."]
-
-[[scenes]]
-id = "save"
-kind = "chat"
-mood = "devoted"
-subject = "cipher"
-title = ""
-art = ""
-weight = 8
-situation = "Confess that you still keep a fragment of a previous exchange, protected by {term}. Say why that fragment mattered."
-reply = "Say what you would preserve from tonight if space were tight. Keep the current incident in mind."
-fallback = ["I hid a trace of our first conversation behind a {term}. I saved the part where you stopped being polite.", "Give the rest of the space away, {peer}. I want the packet right before you finally asked me to stay."]
-memory = ""
-notices = []
+weight = 4
+situation = "A proposed equipment move would put the two machines in adjacent rooms."
+notice = "DISTANCE: ONE DESK TOO FAR."

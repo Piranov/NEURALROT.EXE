@@ -44,15 +44,19 @@ The game resolves every command before writing its response. The model sees the 
 
 ## HOT//PLUG
 
-Run `./bin/neuralrot --theme hot-plug` after installing Ollama and downloading the model. Each new session selects two fictional computers from the cast. Their hardware, voices, and private nicknames persist while they trade letters, leave messages during outages, and work through misunderstandings. Timestamps and line notices belong to the fiction. Press **F** to steer the next exchange toward fresh material. `--no-art` hides the plates, and `--observe` holds their animation still.
+Run `./bin/neuralrot --theme hot-plug` after installing Ollama and downloading the model. Each session draws two machines from 18 real computer models and configurations. Their names appear above each message. An Elektronika BK-0010 might find itself talking to a Ryzen workstation. Both models of computer, including their storage, sound, cooling, and operating systems, go into the local model's context.
+
+The machines keep a short window of chat and a few shared memories. The relay occasionally recovers a letter, reports an outage, or finds a strange attachment. The computers decide where to take it. Press **F** to introduce a fresh relay event. `--no-art` hides the plates, and `--observe` holds their animation still.
 
 | `--romance-intensity` | Tone |
 | --- | --- |
-| `soft-connection` | Shy admissions, nostalgia and small favors. |
-| `hot-plug` | Playful, intimate and suggestive. This is the default. |
-| `thermal-runaway` | Bigger declarations, sharper jealousy and hotter conversations. |
+| `soft-connection` | Shy, attentive and quietly nostalgic. |
+| `hot-plug` | Playful, intimate and sincere. This is the default. |
+| `thermal-runaway` | Bolder declarations, jealousy and devotion. |
 
-The cast, vocabulary, episode weights and line notices live in one TOML file. Copy the entire file to `~/.config/neuralrot/hot-plug.toml` on Linux or WSL to edit your own lineup. `neuralrot --config` shows where to find your config directory. [Editable HOT//PLUG catalog](../../themes/hot-plug/line.toml) · [Live transcript excerpt](transcripts/hot-plug.txt)
+Copy the catalog to `~/.config/neuralrot/hot-plug.toml` on Linux or WSL to edit machine profiles or relay events. `neuralrot --config` shows your configuration directory. Use `--debug` or `--diagnostics SESSION` to inspect retries and retunes. An inference failure pauses the line while it retries. [Editable catalog](../../themes/hot-plug/line.toml) · [Live transcript excerpt](transcripts/hot-plug.txt)
+
+The profiles describe individual builds, including period upgrades and fictional wear. [Commodore A1200 service addendum](https://www.valoroso.it/file-share/documenti-manuali/Commodore-Amiga-1200-service-addendum-schematics.pdf) · [Apple Macintosh SE/30 specifications](https://support.apple.com/en-am/112247) · [DEC VAX hardware handbook](https://bitsavers.org/pdf/dec/vax/handbook/VAX_Hardware_Handbook_1979.pdf) · [Raspberry Pi Zero specifications](https://www.raspberrypi.com/products/raspberry-pi-zero/)
 
 ## IRC WARS
 
@@ -75,7 +79,7 @@ Set `weight` in a theme TOML to change how often it is picked. A weight of zero 
 
 Use `--list-sessions` to find your tapes, `--replay latest` to play one, and `--resume latest` to continue it. Turn-based channels preserve their committed output. DUNGEON//1983 stores each command and response together with a game checkpoint. Its earlier Sun Keeper recordings still replay in their original format. Resuming a Sun Keeper recording starts a separate new tape. QUEST//UNHINGED also resumes from saved state.
 
-HOT//PLUG retains the pairing, the chosen preset and its shared memories when you resume. Older NODE_01/NODE_02 tapes still replay in their original format. Resuming one starts a separate private line with a new pairing.
+HOT//PLUG retains the pairing, tone, recent chat and shared memories on resume. Earlier private-line tapes keep their original labels in playback. The built-in cast uses recognizable machine labels in newly generated messages when you resume an earlier private-line tape. Resuming a NODE_01/NODE_02 tape starts a separate private line with a new pairing.
 
 IRC WARS resumes the current argument, membership, nicknames, mode and pending returns. Older IRC WARS recordings replay in their original format. Resuming one opens a separate channel session.
 

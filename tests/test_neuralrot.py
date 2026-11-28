@@ -449,33 +449,38 @@ class IntegrationTests(unittest.TestCase):
 
     def test_hot_plug_keeps_only_accepted_packets_and_resumes_the_pair(self):
         first = "I left your floppy in the drive."
-        second = "The label on my floppy says your name."
         self.server.responses.extend([
             ([first[:17], first[17:], " And when you"], {"done_reason": "length"}),
             [first],
-            ([second], {"done_reason": "stop", "eval_count": 62}),
+            (["Stay"], {"done_reason": "stop", "eval_count": 96}),
             ["I want your firmware beside mine."],
+            ["…"],
         ])
-        live = self.cli("--theme", "hot-plug", "--romance-intensity", "soft-connection", "--headless", "--turns", "2")
+        live = self.cli("--theme", "hot-plug", "--romance-intensity", "soft-connection", "--headless", "--turns", "3")
         self.assertIn(first, live.stdout)
-        self.assertIn(second, live.stdout)
+        self.assertIn("Stay", live.stdout)
         self.assertIn("FORBIDDEN HANDSHAKE", live.stdout)
         self.assertNotIn("And when you", live.stdout)
-        self.assertNotIn("Detail on the wire", live.stdout)
+        self.assertNotIn("Your machine:", live.stdout)
         self.assertIn(first, self.server.payloads[1]["messages"][-1]["content"])
         self.assertNotIn("And when you", self.server.payloads[1]["messages"][-1]["content"])
-        self.assertEqual(len(self.server.payloads), 3)
+        self.assertEqual(len(self.server.payloads), 4)
+        self.assertIn("Stay", self.server.payloads[-1]["messages"][-1]["content"])
         resumed = self.cli("--resume", "latest", "--headless", "--turns", "1")
-        calls = len(self.server.payloads)
-        self.assertEqual(calls, 4)
+        self.assertEqual(len(self.server.payloads), 5)
         replay = self.cli("--headless", "--replay", "latest", "--speed", "100")
         self.assertEqual(replay.stdout, live.stdout + resumed.stdout)
-        self.assertEqual(len(self.server.payloads), calls)
+        self.assertEqual(len(self.server.payloads), 5)
         archive = Archive(self.directory, load_settings())
-        records = list(archive.records(archive.summaries()[0]))
-        self.assertEqual(records[0]["romance"]["pair"], records[-1]["romance"]["pair"])
+        session = archive.summaries()[0]
+        records = list(archive.records(session))
+        pair = records[0]["romance"]["pair"]
+        self.assertTrue(all(row["romance"]["pair"] == pair for row in records))
+        self.assertEqual([row["romance"]["speaker"] for row in records], [0, 1, 0, 1])
         self.assertEqual(records[-1]["world"]["preset"], "soft-connection")
-        self.assertEqual(records[1]["diagnostics"], {"repeated image": 1})
+        self.assertEqual(records[1]["diagnostics"]["repeated private message"], 1)
+        self.assertEqual(records[1]["diagnostics"]["regenerated private message"], 1)
+        self.assertTrue(all(row["diagnostics"]["authored private message"] == 0 for row in records))
         self.assertFalse(records[1]["romance"]["art"])
         quiet = self.cli("--headless", "--no-art", "--replay", "latest", "--speed", "100")
         self.assertNotIn(".--------.", quiet.stdout)
@@ -495,20 +500,20 @@ class IntegrationTests(unittest.TestCase):
         self.assertIn("I saved your first packet.", replay.stdout)
         self.assertEqual(self.server.payloads, [])
 
-    def test_hot_plug_retunes_after_repeated_images_and_uses_fresh_brief(self):
-        loop = "I can't keep up with your clock speed, even with my new firmware."
-        self.server.responses.extend([
-            [loop], [loop], [loop], ["I still want your old floppy."],
-            ["I left your name in the FAT directory."], ["You can read the letter in my boot sector."],
-        ])
+    def test_hot_plug_retunes_to_a_fresh_event_with_the_last_accepted_message(self):
+        lines = ["Your clock speed startled me.", "I heard a heartbeat in your casing.",
+                 "My 33 MHz can't match that timing.", "Your circuits hum under the table.", "Let it hum."]
+        self.server.responses.extend([[line] for line in lines])
         run = self.cli("--theme", "hot-plug", "--headless", "--turns", "5")
         archive = Archive(self.directory, load_settings())
         rows = list(archive.records(archive.summaries()[0]))
-        self.assertEqual(run.stdout.count(loop), 1)
-        self.assertIn("retuned: repeated private images", rows[4]["diagnostics"])
-        self.assertNotEqual(rows[2]["world"]["term"], rows[4]["world"]["term"])
-        self.assertNotIn(loop, rows[4]["input"])
-        self.assertIn(rows[4]["world"]["term"], self.server.payloads[-1]["messages"][-1]["content"])
+        self.assertEqual([row["text"] for row in rows], lines)
+        self.assertIn("retuned: benchmark or pulse fixation", rows[4]["diagnostics"])
+        self.assertNotEqual(rows[0]["world"]["current"], rows[4]["world"]["current"])
+        latest = self.server.payloads[-1]["messages"]
+        self.assertIn("Relay event:", latest[-1]["content"])
+        self.assertIn(lines[3], latest[-1]["content"])
+        self.assertNotIn(lines[0], str(latest))
         self.assertNotIn("retuned:", run.stdout)
 
     def test_irc_channel_keeps_short_replies_and_replays_and_resumes(self):
@@ -624,7 +629,7 @@ class IntegrationTests(unittest.TestCase):
         self.assertEqual([item["rejection"] for item in first["office_attempts"]],
                          ["office framing leak", "wrong office speaker", ""])
         self.assertIn("still loading", self.cli("--diagnostics", session).stdout)
-        self.assertIn("400-page report", self.server.payloads[3]["messages"][0]["content"])
+        self.assertIn("400-page report", self.server.payloads[2]["messages"][0]["content"])
         self.assertIn("No.", self.server.payloads[4]["messages"][-1]["content"])
         self.assertNotIn("still loading", self.server.payloads[4]["messages"][-1]["content"])
         self.assertTrue(all(not row["cue"] and not row.get("artifact") for row in before))
