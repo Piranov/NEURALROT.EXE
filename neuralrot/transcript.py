@@ -1,0 +1,136 @@
+import fcntl
+import json
+import re
+import uuid
+from contextlib import contextmanager
+from datetime import datetime, timezone
+
+SESSION_ID = re.compile(r"\d{8}T\d{6}Z-[0-9a-f]{6}")
+SEGMENT_FILE = re.compile(SESSION_ID.pattern + r"\.\d{12,}\.jsonl")
+MAX_RECORD = 32768
+
+
+def new_id():
+    return f"{datetime.now(timezone.utc):%Y%m%dT%H%M%SZ}-{uuid.uuid4().hex[:6]}"
+
+
+def valid(record, session):
+    if not isinstance(record, dict) or record.get("version") != 1 or record.get("id") != session:
+        return False
+    if record.get("role") not in ("explorer", "system") or type(record.get("turn")) is not int or record["turn"] < 1:
+        return False
+    if any(not isinstance(record.get(key), str) for key in ("model", "text", "input", "cue")):
+        return False
+    duration = [record.get("started"), record.get("elapsed")]
+    if any(type(value) not in (int, float) or not 0 <= value <= 1e12 for value in duration):
+        return False
+    if duration[0] > duration[1] or type(record.get("reset_history", False)) is not bool:
+        return False
+    art = record.get("theme")
+    if not isinstance(art, dict) or any(not isinstance(art.get(key), str)
+                                      for key in ("id", "name", "line", "explorer", "system", "signal")):
+        return False
+    palette = art.get("palette")
+    if not isinstance(palette, list) or len(palette) != 3 or any(type(color) is not int or not 0 <= color <= 255 for color in palette):
+        return False
+    presentation = record.get("presentation")
+    return presentation is None or (
+        isinstance(presentation, dict) and type(presentation.get("observe")) is bool
+        and type(presentation.get("typing_ms")) is int and 0 <= presentation["typing_ms"] <= 100
+        and type(presentation.get("glitch_chance")) in (int, float) and 0 <= presentation["glitch_chance"] <= 0.1
+    )
+
+
+class Archive:
+    def __init__(self, directory, settings):
+        self.directory = directory
+        self.segment = settings.segment_kib * 1024
+        self.limit = settings.storage_mib * 1024 * 1024
+        self.max_segments = settings.max_segments
+        self.current = None
+        self.directory.mkdir(mode=0o700, parents=True, exist_ok=True)
+
+    @contextmanager
+    def writer(self):
+        with (self.directory / ".writer.lock").open("a") as handle:
+            try:
+                fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError as error:
+                raise ValueError("another NEURALROT session is already generating in this state directory") from error
+            self.current = None
+            self.prune()
+            yield
+
+    def segments(self, session="*"):
+        return sorted(path for path in self.directory.glob(f"{session}.*.jsonl") if SEGMENT_FILE.fullmatch(path.name))
+
+    def summaries(self):
+        sessions = {}
+        for path in self.segments():
+            session = path.name.split(".")[0]
+            try:
+                sessions[session] = path.stat().st_mtime_ns
+            except FileNotFoundError:
+                pass
+        return sorted(sessions, key=sessions.__getitem__, reverse=True)
+
+    def records(self, session):
+        if not SESSION_ID.fullmatch(session):
+            raise ValueError("invalid session ID; see --list-sessions")
+        for path in self.segments(session):
+            try:
+                handle = path.open("rb")
+            except FileNotFoundError:
+                continue
+            with handle:
+                while line := handle.readline(MAX_RECORD + 1):
+                    if len(line) > MAX_RECORD:
+                        break
+                    if not line.endswith(b"\n"):
+                        break
+                    try:
+                        record = json.loads(line)
+                    except (ValueError, RecursionError):
+                        continue
+                    if valid(record, session):
+                        yield record
+
+    def append(self, record):
+        data = (json.dumps(record, ensure_ascii=False, separators=(",", ":")) + "\n").encode()
+        if len(data) > MAX_RECORD:
+            raise ValueError("transcript record exceeds the size limit")
+        session = record["id"]
+        if self.current is None or self.current[0] != session:
+            self.current = (session, None)
+        path = self.current[1]
+        if path is None or path.stat().st_size + len(data) > self.segment:
+            path = self.directory / f"{session}.{record['turn']:012d}.jsonl"
+            self.current = (session, path)
+        if path.exists():
+            with path.open("rb+") as handle:
+                handle.seek(0, 2)
+                end = handle.tell()
+                if end:
+                    handle.seek(max(0, end - MAX_RECORD))
+                    offset = handle.tell()
+                    tail = handle.read()
+                    if not tail.endswith(b"\n"):
+                        handle.truncate(offset + tail.rfind(b"\n") + 1)
+        with path.open("ab") as handle:
+            handle.write(data)
+        self.prune(path)
+
+    def prune(self, preserve=None):
+        entries = []
+        for path in self.segments():
+            stat = path.stat()
+            entries.append((stat.st_mtime_ns, path, stat.st_size))
+        remaining = sum(size for _, _, size in entries)
+        count = len(entries)
+        for _, path, size in sorted(entries):
+            if count <= self.max_segments and remaining <= self.limit:
+                break
+            if path != preserve:
+                path.unlink()
+                remaining -= size
+                count -= 1

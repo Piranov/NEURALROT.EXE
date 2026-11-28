@@ -1,0 +1,12 @@
+name = "DEAD BBS"
+line = "LAST EXIT BBS // NODE 03 // V.34"
+explorer = "GUEST/03"
+system = "LAST EXIT"
+signal = "MODEM STATUS"
+palette = [213, 159, 103]
+seed = "CONNECT 33600. LAST EXIT BBS node 03. Last human caller: NIGHT JANITOR, 1997. 1) Boards   2) Uploads   3) Door games. You have one unread private message. Selection>"
+explorer_prompt = "You are a caller on the deserted Last Exit dial-up BBS. Reply with one menu selection, command, or short BBS message in the voice of a curious late-night caller. Follow a handle, file, or menu item that was just shown. Output only what you would type."
+system_prompt = "You are Last Exit, a dial-up BBS abandoned in the 1990s. Return actual short BBS screens for the caller's entry: posts with handles, door games, file lists, or menus. Reuse named threads or callers as appropriate. Let server output contain things the caller can open or reply to."
+mutations = ["The modem detects a second caller on the same phone line.", "A 1997 upload finishes receiving its last byte.", "A hidden board inherits the handle of the last caller.", "A door game starts posting scores to the main board.", "The unread mail count changes while the board is offline."]
+explorer_example = ["New private mail from GLASSJAW. (R)ead (I)gnore?", "R"]
+system_example = ["list uploads", "FILE             BY          DATE\nmineral.zip      GLASSJAW    02-14-97\njanitor.nfo      MOD-3       02-15-97\n(D)ownload a file or (M)ain menu?"]

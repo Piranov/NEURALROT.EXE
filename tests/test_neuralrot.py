@@ -1,0 +1,242 @@
+import fcntl
+import json
+import os
+import pty
+import select
+import signal
+import struct
+import subprocess
+import tempfile
+import termios
+import threading
+import time
+import unittest
+from dataclasses import replace
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+from neuralrot.backend import Ollama
+from neuralrot.display import clip, wrap
+from neuralrot.engine import Dialogue, degenerate
+from neuralrot.settings import ROOT, load_settings, load_theme
+from neuralrot.text import clean
+from neuralrot.transcript import Archive, new_id
+
+CLI = ROOT / "bin/neuralrot"
+
+
+class CoreTests(unittest.TestCase):
+    def test_sanitizes_split_ansi_and_control_families(self):
+        self.assertEqual(clean("A\x1b["), "A")
+        self.assertEqual(clean("A\x1b[31mB\x1b]2;TITLE\x07C\x1bPpayload\x1b\\D"
+                               "\x9b2J\x9dsecret\x9cE\u202e\0\x7f\r\n"), "ABCDE\n")
+        self.assertEqual(clean("░▒▓█ 例\n  > list"), "░▒▓█ 例\n  > list")
+
+    def test_wrapping_uses_cells_and_keeps_blank_lines(self):
+        self.assertEqual(clip("A界Z", 3), "A界")
+        self.assertEqual(list(wrap("ABCD\n\n  ┌──┐", 4)), ["ABCD", "", "  ┌─", "─┐"])
+
+    def test_repetition(self):
+        self.assertEqual(degenerate("", [], ""), "empty transmission")
+        self.assertEqual(degenerate("  RE: Open! ", ["re open"], ""), "echo detected")
+        self.assertEqual(degenerate("see node 13 " * 12, [], ""), "loop detected")
+        self.assertEqual(degenerate("zzzzzzzzzzzzzzzzzzzz", [], ""), "stuck symbol")
+        self.assertEqual(degenerate("Let's begin. How I can assist? Let me know how I can help.", [], ""), "lost framing")
+        self.assertEqual(degenerate("The return spool is under ice.", [], "open spool"), "")
+
+    def test_dialogue_is_independent_and_bounded(self):
+        dialogue = Dialogue(load_theme("phosphor"), load_settings(format="completion", history_pairs=2, history_chars=800))
+        for index in range(50):
+            messages = dialogue.messages("")
+            self.assertEqual(messages[-1]["content"], dialogue.last)
+            prompt = dialogue.theme.explorer_prompt if index % 2 == 0 else dialogue.theme.system_prompt
+            self.assertEqual(messages[0]["content"], prompt)
+            replies = [item["content"] for item in messages if item["role"] == "assistant"]
+            for reply in replies:
+                self.assertTrue(reply.startswith(dialogue.role) or reply == dialogue.theme.explorer_example[1]
+                                or reply == dialogue.theme.system_example[1])
+            dialogue.accept({"role": dialogue.role, "input": messages[-1]["content"],
+                             "text": f"{dialogue.role} packet {index}", "turn": index + 1, "elapsed": index})
+        self.assertEqual([len(items) for items in dialogue.history.values()], [2, 2])
+        self.assertEqual([len(items) for items in dialogue.recent.values()], [6, 6])
+        dialogue.accept({"role": "explorer", "input": "ping", "text": "explorer relay 51",
+                         "turn": 51, "elapsed": 50, "reset_history": True})
+        self.assertEqual(list(dialogue.history["explorer"]), [("ping", "explorer relay 51")])
+
+    def test_settings_and_local_endpoint(self):
+        with self.assertRaises(ValueError):
+            load_settings(threads=0)
+        with self.assertRaises(ValueError):
+            load_settings(temperature=float("nan"))
+        for remote in ("http://example.com", "https://localhost", "http://localhost/api", "http://127.0.0.1@abc"):
+            with self.assertRaises(ValueError):
+                Ollama.parse_endpoint(remote)
+        self.assertEqual(Ollama.parse_endpoint("http://[::1]:11434"), ("::1", 11434))
+
+
+class ArchiveTests(unittest.TestCase):
+    def setUp(self):
+        self.sandbox = tempfile.TemporaryDirectory()
+        self.addCleanup(self.sandbox.cleanup)
+        self.directory = Path(self.sandbox.name)
+        self.session = new_id()
+        self.theme = load_theme("phosphor").snapshot()
+        self.settings = load_settings(segment_kib=64, storage_mib=1, max_segments=2)
+
+    def record(self, count, session=None):
+        return {"version": 1, "turn": count, "id": session or self.session, "role": "system",
+                "model": "model", "text": "零" * 2000, "input": "", "cue": "",
+                "started": count - 1, "elapsed": count, "theme": self.theme}
+
+    def test_rotation_global_cap_and_concurrent_writer(self):
+        archive = Archive(self.directory, self.settings)
+        with archive.writer():
+            with self.assertRaisesRegex(ValueError, "already generating"):
+                with Archive(self.directory, self.settings).writer():
+                    self.fail("second writer")
+            for number in range(1, 41):
+                archive.append(self.record(number))
+            all_parts = archive.segments()
+            self.assertEqual(len(all_parts), 2)
+            self.assertTrue(all(path.stat().st_size <= 65536 for path in all_parts))
+            other = new_id()
+            archive.append(self.record(1, other))
+            self.assertEqual(len(archive.segments()), 2)
+        turns = [record["turn"] for record in archive.records(self.session)]
+        self.assertGreater(turns[0], 1)
+        self.assertEqual(turns[-1], 40)
+        self.assertEqual(archive.summaries()[0], other)
+
+    def test_repairs_partial_record_and_skips_corruption(self):
+        archive = Archive(self.directory, self.settings)
+        with archive.writer():
+            archive.append(self.record(1))
+            with archive.segments()[0].open("ab") as handle:
+                handle.write(b'{"incomplete":')
+            archive.append(self.record(2))
+            with archive.segments()[0].open("ab") as handle:
+                handle.write(b'{"bad":"event"}\n{"incomplete":')
+        self.assertEqual([item["turn"] for item in archive.records(self.session)], [1, 2])
+
+    def test_storage_byte_budget_rotates_across_sessions(self):
+        archive = Archive(self.directory, replace(self.settings, max_segments=128))
+        with archive.writer():
+            for number in range(1, 401):
+                archive.append(self.record(number, self.session if number <= 100 else "20270101T000000Z-000abc"))
+            self.assertLessEqual(sum(path.stat().st_size for path in archive.segments()), 1024 * 1024)
+            self.assertEqual(list(archive.records(self.session)), [])
+
+
+class FixtureHandler(BaseHTTPRequestHandler):
+    def log_message(self, *_):
+        pass
+
+    def do_POST(self):
+        payload = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        self.server.payloads.append(payload)
+        item = self.server.responses.pop(0) if self.server.responses else ["Spool mounted. Sector 9 awaits."]
+        if item is None:
+            self.send_error(503)
+            return
+        self.send_response(200)
+        self.end_headers()
+        try:
+            for line in item:
+                event = {"response": line} if self.path == "/api/generate" else {"message": {"content": line}}
+                self.wfile.write(json.dumps(event | {"done": False}).encode() + b"\n")
+                self.wfile.flush()
+                time.sleep(0.02)
+            self.wfile.write(b'{"done":true}\n')
+        except (BrokenPipeError, ConnectionResetError):
+            pass
+
+
+class IntegrationTests(unittest.TestCase):
+    def setUp(self):
+        self.sandbox = tempfile.TemporaryDirectory()
+        self.addCleanup(self.sandbox.cleanup)
+        self.directory = Path(self.sandbox.name)
+        try:
+            self.server = ThreadingHTTPServer(("127.0.0.1", 0), FixtureHandler)
+        except PermissionError:
+            self.skipTest("loopback networking is unavailable")
+        self.server.responses = []
+        self.server.payloads = []
+        self.addCleanup(self.server.server_close)
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+        self.addCleanup(self.server.shutdown)
+        config = self.directory / "config.toml"
+        config.write_text(f'endpoint = "http://127.0.0.1:{self.server.server_port}"\n'
+                          'pause = 0\nduty_cycle = 1\ntyping_ms = 0\nformat = "chat"\n')
+        self.command = [str(CLI), "--settings", str(config), "--state-dir", str(self.directory)]
+
+    def cli(self, *args):
+        return subprocess.run([*self.command, *args], stdout=subprocess.PIPE,
+                              stderr=subprocess.PIPE, text=True, timeout=15, check=True)
+
+    def test_recovery_resume_and_replay(self):
+        self.server.responses.extend([None, [], ["READ SPOOL"], ["Sector 34 aboard.\x1b[", "31m Try FILE-6."],
+                                      ["OPEN FILE-6"]])
+        first = self.cli("--headless", "--turns", "2")
+        self.assertIn("CARRIER LOST", first.stderr)
+        self.assertIn("EMPTY TRANSMISSION", first.stderr)
+        self.assertIn("Sector 34 aboard. Try FILE-6.", first.stdout)
+        self.assertNotIn("\x1b", first.stdout)
+        final = self.cli("--headless", "--resume", "latest", "--turns", "1")
+        self.assertIn("[000003 REED/09]", final.stdout)
+        self.assertTrue(self.server.payloads[-1]["messages"][-1]["content"].startswith("Sector 34 aboard. Try FILE-6."))
+        self.assertEqual(self.server.payloads[-1]["options"]["num_gpu"], 0)
+        self.assertEqual(self.server.payloads[-1]["options"]["num_thread"], 2)
+        received = len(self.server.payloads)
+        replay = self.cli("--headless", "--replay", "latest", "--speed", "100")
+        self.assertIn("[000001 REED/09]", replay.stdout)
+        self.assertIn("[000003 REED/09]", replay.stdout)
+        self.assertEqual(len(self.server.payloads), received)
+
+    def test_terminal_resize_and_interrupt_restores_tty(self):
+        master, slave = pty.openpty()
+        self.addCleanup(os.close, master)
+        self.addCleanup(os.close, slave)
+        before = termios.tcgetattr(slave)
+        fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack("HHHH", 30, 100, 0, 0))
+        process = subprocess.Popen([*self.command, "--screensaver"], stdin=slave, stdout=slave, stderr=slave,
+                                   env=dict(os.environ, TERM="xterm-256color"))
+        self.addCleanup(self.stop_process, process)
+        self.read_until(master, b"NEURALROT.EXE")
+        fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack("HHHH", 12, 33, 0, 0))
+        process.send_signal(signal.SIGWINCH)
+        self.read_until(master, b"NEURALROT.EXE")
+        self.assertIsNone(process.poll())
+        os.write(master, b" ")
+        self.assertEqual(process.wait(timeout=5), 0)
+        self.assertEqual(termios.tcgetattr(slave), before)
+
+    def test_completion_passes_two_wires_with_stops(self):
+        config = self.directory / "config.toml"
+        config.write_text(config.read_text().replace('format = "chat"', 'format = "completion"'))
+        self.server.responses.extend([["LIST SPOOL"], ["Listing index 11."]])
+        self.cli("--headless", "--turns", "2")
+        left, right = self.server.payloads
+        self.assertTrue(left["raw"])
+        self.assertTrue(left["prompt"].endswith("REED/09>"))
+        self.assertIn("REED/09> LIST SPOOL\nRING/0>", right["prompt"])
+        self.assertIn("\nREED/09>", right["options"]["stop"])
+
+    @staticmethod
+    def stop_process(process):
+        if process.poll() is None:
+            process.kill()
+            process.wait()
+
+    def read_until(self, fd, needle):
+        result = b""
+        deadline = time.monotonic() + 5
+        while needle not in result and time.monotonic() < deadline:
+            if select.select([fd], [], [], 0.1)[0]:
+                result += os.read(fd, 8192)
+        self.assertIn(needle, result)
+        return result
+
+
+if __name__ == "__main__":
+    unittest.main()

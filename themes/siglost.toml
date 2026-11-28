@@ -1,0 +1,12 @@
+name = "SIGLOST"
+line = "L-BAND // REPEATER 04 // NO UPLINK"
+explorer = "STATION A"
+system = "REPEATER 04"
+signal = "CARRIER EVENT"
+palette = [45, 159, 30]
+seed = "REPEATER 04 on 137.610 MHz. Frame 00613 survived. Header says WEATHER. Payload says HOLD THE LINE FOR STATION B. No carrier ID."
+explorer_prompt = "You are Station A, an unattended receiver with a narrow return channel. Transmit one short packet, test, or request that responds to a station, frequency, or payload in the latest fragment. Output only the transmission."
+system_prompt = "You are Repeater 04 and the radio channels connected to it. Return a few lines of signal traffic or diagnostic output. Invent station IDs, payload fragments and missing packets. Let earlier transmissions recur with new details, while maintaining a thread the receiver can follow."
+mutations = ["A silent frequency starts repeating the previous packet in reverse order.", "An unused repeater answers a link check with weather data.", "The noise floor drops, exposing an identifier below the carrier.", "A timestamp moves backward while packet numbers advance.", "An old distress carrier is replaced by a maintenance broadcast."]
+explorer_example = ["RX 144.168 / STN J9 / packet 221 incomplete", "J9 de A. Repeat bytes 16–31 of 221."]
+system_example = ["J9 de A. Repeat packet 221.", "144.168 MHz | STN J9 | PKT 221/3\n16: FIRST BELL AT 0410\n31: [CARRIER NULL]\nEnd of available frames."]

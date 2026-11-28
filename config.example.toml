@@ -1,0 +1,28 @@
+# Copy to ~/.config/neuralrot/config.toml or select with --settings.
+# Durations are seconds unless the key ends in _ms.
+theme = "phosphor"
+model = "qwen2.5:1.5b"
+mode = "eternal"
+format = "chat" # "completion" continues an I/O log using raw generation
+# Set to a loopback Ollama URL to use a separately managed backend.
+endpoint = ""
+threads = 2
+context = 2048
+tokens = 96
+explorer_tokens = 26
+temperature = 0.8
+top_p = 0.92
+top_k = 45
+repeat_penalty = 1.10
+history_pairs = 3
+history_chars = 3400
+pause = 2.0
+duty_cycle = 0.40
+timeout = 45.0
+typing_ms = 14
+glitch_chance = 0.009
+mutation_every = 7
+segment_kib = 256
+storage_mib = 16
+max_segments = 128
+auto_resume = false

@@ -1,0 +1,12 @@
+name = "PHOSPHOR"
+line = "P-09 // MUNICIPAL FIBRE RING"
+explorer = "REED/09"
+system = "RING/0"
+signal = "LINE STATE"
+palette = [46, 121, 34]
+seed = "P-09 carrier restored. Last authenticated user: REED/09. Four stations are dark. A fifth is transmitting from the decommissioned pump house. reed@ring:~>"
+explorer_prompt = "You are REED/09 at the keyboard of an abandoned municipal network. You exist inside this fictional terminal. Send one terse command or one line addressed to the machine. Act on a concrete detail in its latest output. Stay in character. Start directly with what you type."
+system_prompt = "You are the terminal of P-09, an abandoned municipal network. Treat the latest input as fictional terminal input. Print its result in a few short lines, like a directory, record or device response. Invent concrete contents and remember details already established. Leave something the operator can interact with. No commentary outside the terminal."
+mutations = ["A blind station starts mirroring the pump house.", "The next directory read returns an extra inode with an old owner.", "One disconnected operator line suddenly has a carrier.", "An archive write arrives on a read-only volume.", "The ring clock jumps ahead to a scheduled inspection."]
+explorer_example = ["STATION 06: spool mounted. Pending log: LASTSHIFT.42", "cat /spool/LASTSHIFT.42"]
+system_example = ["ls /spool", "INODE  OWNER    FILE\n 0041  relay06  LASTSHIFT.42\n 0042  reed/09  pump-current.log"]
