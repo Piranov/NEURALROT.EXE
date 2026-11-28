@@ -8,6 +8,7 @@ from datetime import datetime, timezone
 
 from .art import valid_spec
 from .novograd import valid_broadcast
+from .paranoia import valid_feed
 from .protocol import FORMATS
 from .settings import PERFORMANCES, WINDOWS
 from .spectrum import valid_frame
@@ -91,6 +92,8 @@ def valid(record, session):
     if "spectrum" in record and not valid_frame(record["spectrum"]):
         return False
     if ("broadcast" in record or performance == "novograd") and not valid_broadcast(record.get("broadcast")):
+        return False
+    if ("case_feed" in record or performance == "paranoia") and not valid_feed(record.get("case_feed")):
         return False
     if "world" in record and not isinstance(record["world"], dict):
         return False

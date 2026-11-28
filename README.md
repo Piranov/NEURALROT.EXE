@@ -141,7 +141,7 @@ Use the middle column after `--theme`, for example `./bin/neuralrot --theme limi
 | MEOW.EXE | `meow` | **Offline.** Multilingual meows, purrs, and blinking ASCII cats. |
 | MIDDLE MANAGEMENT FROM HELL | `management-hell` | Impossible assignments pile up as a manager keeps changing their deadlines. |
 | n00b h4ck3r | `noob-hacker` | A confident operator mistypes commands against a tiny fictional filesystem. |
-| PARANOIA.NET | `paranoia-net` | A frantic late-night feed turns faulty clocks and pigeon firmware into rival conspiracy theories. |
+| PARANOIA.NET | `paranoia-net` | A pirate host, anonymous sources, and case boards link numbered exhibits to increasingly impossible plots. |
 | PHOSPHOR | `phosphor` | A municipal fibre ring has an unexpected fifth station. |
 | QUEST//UNHINGED | `quest-unhinged` | An underwater tax office takes edible doorbells and structural divorces seriously. |
 | RADIO NOVOGRAD | `radio-ministry` | A state station stuck in 1992 broadcasts impossible weather, industrial triumphs, and the occasional correction. |
@@ -229,6 +229,8 @@ Replace `latest` with an ID from `--list-sessions` to pick a specific recording.
 ## How it works
 
 A local Ollama process writes the text on your CPU. Many worlds run as a dialogue, and adventures also track rooms and inventory. Radio Novograd uses a program schedule and one announcer. The procedural worlds generate their own signals, formulas, or cat sounds. ROT can inject an event, change the transmission format, or reset part of a conversation when it stalls. [Radio Novograd station guide and sample broadcasts](docs/novograd/README.md)
+
+PARANOIA.NET tracks escalating cases and renders its own warnings and evidence boards. [PARANOIA.NET field guide and captures](docs/paranoia/README.md)
 
 ## If something looks stuck
 

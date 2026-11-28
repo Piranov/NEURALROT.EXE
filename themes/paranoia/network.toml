@@ -1,0 +1,129 @@
+[network]
+intensity = "paranoid"
+
+# All ingredients refer to invented cases. Each case takes one of each.
+[pools]
+objects = [
+  "elevator buttons", "pigeons", "parking meters", "milk cartons", "refrigerator magnets",
+  "traffic lights", "umbrella handles", "escalator steps", "vending machines", "bus tickets",
+  "light bulbs", "photocopiers", "washing machines", "doorbells", "shoelaces",
+  "supermarket receipts", "wallpaper seams", "ceiling tiles", "kitchen timers", "coat hangers",
+  "staples", "phone booths", "tea strainers", "municipal benches", "fish tanks",
+  "roller blinds", "pencil shavings", "bath plugs", "wooden spoons", "acoustic tiles",
+  "lost gloves", "library stamps", "carpet samples", "suitcase wheels", "clock hands",
+  "cereal boxes", "loose doorknobs", "crosswalk paint", "postage stamps", "pavement grates",
+  "sugar packets", "tape spools", "ice cube trays", "rubber mats", "coat hooks",
+  "paper crowns", "empty picture frames", "ticket punches",
+]
+phenomena = [
+  "missing seconds", "a duplicate moon", "backward shadows", "a hum below the calendar",
+  "a weekday that keeps disappearing", "rooms larger than their buildings", "rain falling upward",
+  "an unauthorized shade of yellow", "clocks remembering the future", "a season between autumn and winter",
+  "tomorrow playing in reverse", "sunlight moving after dark", "a shadow with its own shadow",
+  "an extra floor beneath street level", "a sunrise playing twice", "a staircase that arrives before the building",
+  "a horizon folded into thirds", "weather inside a filing cabinet", "numbers with identical reflections",
+  "a weekday with no people in it", "one minute audible through solid brick", "footsteps three days early",
+  "a basement orbiting the roof", "an echo older than its source", "a night that casts daylight",
+  "a duplicate sunset with different credits", "a temperature that counts backwards", "a year with an extra Sunday",
+  "the sound of an unbuilt bridge", "the sudden return of an unused color",
+]
+organizations = [
+  "Ministry of Static", "International Bureau of Elevators", "Seventh Floor Committee",
+  "Department of Unrecorded Time", "Global Refrigeration Authority", "Institute of Mandatory Coincidences",
+  "Carton Council", "Office of Atmospheric Geometry", "Bureau of Administrative Silence",
+  "Unlisted Frequency Commission", "Office of Duplicate Horizons", "Committee for Reserved Weekdays",
+  "Directorate of Indoor Weather", "Foundation for Licensed Echoes", "Registry of Spare Sunsets",
+  "Chair Authority", "Association of Parallel Mondays", "Institute of Ceiling Cartography",
+  "Bureau of Refundable Shadows", "Committee of Backwards Maps", "Public Office for Invisible Weight",
+  "Department of Municipal Moon Copies", "Unlisted Stairwell Board", "Bureau of Historical Blank Space",
+]
+evidence = [
+  "leaked memo", "suspicious barcode", "missing page", "damaged cassette", "unexplained frequency",
+  "overheard recording", "anonymous photograph", "mathematical coincidence", "corrupted floppy disk",
+  "classified document", "unsigned receipt", "impossible timestamp", "unfiled expense slip",
+  "inverted map", "carbon copy", "sealed punch card", "unlabeled negatives", "torn transit map",
+  "blank surveillance still", "misprinted ledger", "shop inventory carbon", "empty envelope",
+  "duplicated test card", "recovered umbrella tag", "unsigned lift certificate", "wrongly numbered stamp",
+  "censored floor plan", "reversed slide", "undeliverable invoice", "deleted switchboard log",
+]
+objectives = [
+  "replace Wednesdays", "synchronize human dreams", "nationalize gravity", "control the direction of shadows",
+  "hide an additional season", "remove a number from public memory", "manufacture artificial nostalgia",
+  "privately own silence", "replace every appliance with an identical copy", "erase a decade that never existed",
+  "lease out the horizon", "charge rent for reflections", "move midnight into a warehouse",
+  "monopolize the smell of rain", "reserve tomorrow for preferred customers", "separate sunlight from daytime",
+  "issue duplicate childhoods", "use elevators to store spare years", "make the weather payable in coupons",
+  "replace local history with a receipt roll", "collect royalties on footsteps", "put ceilings under a single calendar",
+]
+locations = [
+  "Reservoir Annex", "empty depot at North Loop", "Platform Zero", "Municipal Aquarium Annex",
+  "closed Arcade 6", "Subbasement Q", "Overpass 14", "unlisted wing of the Civic Archive",
+  "abandoned Forecast Annex", "Last Stop Exchange", "East Stairwell", "sealed room behind Clock Court",
+  "unbuilt concourse", "disused ticket hall", "Empty Fountain District", "south wall of the Spare Hour Museum",
+]
+numbers = [7, 11, 17, 19, 23, 31, 41, 47, 53, 61, 73, 84, 91, 104, 127, 144, 192, 243, 384, 512]
+years = [1963, 1969, 1974, 1976, 1979, 1982, 1984, 1987, 1989, 1991, 1992, 1996, 1998]
+
+# Relative weights. The two most recent interruptions are held back.
+[[banners]]
+text = "THEY DON'T WANT YOU TO KNOW."
+weight = 3
+[[banners]]
+text = "FOLLOW THE MONEY."
+weight = 2
+[[banners]]
+text = "CONNECT THE DOTS."
+weight = 3
+[[banners]]
+text = "WAKE UP."
+weight = 2
+[[banners]]
+text = "THIS IS NOT A COINCIDENCE."
+weight = 3
+[[banners]]
+text = "THE PATTERN IS EVERYWHERE."
+weight = 2
+[[banners]]
+text = "YOU WERE NOT SUPPOSED TO SEE THIS."
+weight = 3
+[[banners]]
+text = "TRUST NOTHING. QUESTION EVERYTHING."
+weight = 2
+[[banners]]
+text = "THE OFFICIAL EXPLANATION IS THE REAL MYSTERY."
+weight = 1
+[[banners]]
+text = "THE DOCUMENT HAS BEEN REMOVED."
+weight = 1
+[[banners]]
+text = "WHY IS NOBODY TALKING ABOUT THIS?"
+weight = 2
+[[banners]]
+text = "THEY ARE READING THIS TOO."
+weight = 2
+[[banners]]
+text = "COPY THIS BEFORE IT DISAPPEARS."
+weight = 3
+[[banners]]
+text = "WE HAVE THE DOCUMENTS."
+weight = 3
+[[banners]]
+text = "THIS GOES ALL THE WAY TO THE TOP."
+weight = 2
+[[banners]]
+text = "THE DENIAL CONFIRMS IT."
+weight = 2
+[[banners]]
+text = "SOMEBODY KNOWS."
+weight = 1
+[[banners]]
+text = "THE NUMBERS DON'T LIE."
+weight = 2
+
+[warnings]
+messages = [
+  "UNKNOWN OBSERVER CONNECTED.", "THIRD PARTY DETECTED.", "CONNECTION MIRRORED.",
+  "SOURCE HAS GONE OFFLINE.", "DOCUMENT REMOVED BY UNKNOWN PROCESS.",
+  "UNAUTHORIZED FREQUENCY DETECTED.", "ARCHIVE ENTRY MODIFIED.", "TRANSMISSION INTERCEPTED.",
+  "WE ARE NO LONGER ALONE.", "SOMEONE IS LISTENING.",
+]

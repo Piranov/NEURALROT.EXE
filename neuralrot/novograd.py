@@ -1,5 +1,4 @@
 """Procedural programming and local voice for Radio Novograd."""
-import queue
 import random
 import re
 import time
@@ -8,11 +7,11 @@ from dataclasses import dataclass
 from string import Formatter
 
 from .backend import ModelMissing
-from .engine import generation, instruction_spans
+from .engine import read_segment
 from .novograd_art import catalog
 from .rot import STOP, normalize, overlap, shingles
 from .settings import CONFIG_DIR, ROOT, SLUG, read_toml
-from .text import clean
+from .text import bounded_text
 
 IDENT = "*** MAY NOVOGRAD PROSPER FOR ANOTHER 1000 YEARS ***"
 GENERIC = re.compile(
@@ -24,10 +23,6 @@ GENERIC = re.compile(
 )
 PAPERWORK = re.compile(r"\b(?:forms?|procedures?|regulations?|guidelines?|compliance|paperwork)\b", re.I)
 SPECIAL = ("ceremonial", "identity", "programme", "technical", "numbers", "archival")
-
-
-def bounded_text(value, maximum):
-    return isinstance(value, str) and 0 < len(value) <= maximum and clean(value) == value and "\n" not in value
 
 
 @dataclass(frozen=True)
@@ -327,28 +322,13 @@ def broadcast_minute(number):
     return (6 * 60 + (number - 1) * 5) % 1440
 
 
-def read_dispatch(backend, view, theme, prompt, instructions, rejected):
-    backend.start()
+def read_dispatch(backend, view, theme, prompt, rejected):
     messages = [{"role": "system", "content": theme.system_prompt}]
     if theme.system_example:
         brief, reading = theme.system_example
         messages.extend(({"role": "user", "content": brief}, {"role": "assistant", "content": reading}))
     messages.append({"role": "user", "content": prompt})
-    inbox, stopped, worker = generation(backend, messages, "system", (theme.explorer, theme.system),
-                                        rejected, False, instructions, finish_sentences=True)
-    try:
-        while True:
-            view.pump(0.035)
-            try:
-                event, value = inbox.get_nowait()
-            except queue.Empty:
-                continue
-            if event != "text":
-                break
-    finally:
-        stopped.set()
-    worker.join()
-    return event, value
+    return read_segment(backend, view, messages, (theme.explorer, theme.system), rejected)
 
 
 def novograd_live(theme, settings, backend, archive, view, session, turns, retained, deadline, config):
@@ -357,7 +337,6 @@ def novograd_live(theme, settings, backend, archive, view, session, turns, retai
     start = time.monotonic() - (last["elapsed"] if last else 0)
     number = last["turn"] if last else 0
     end = number + turns if turns else float("inf")
-    instructions = instruction_spans(theme.system_prompt)
     failures = 0
     while number < end and time.monotonic() < deadline:
         number += 1
@@ -379,7 +358,7 @@ def novograd_live(theme, settings, backend, archive, view, session, turns, retai
                 title, art = program["title"], dispatch.art
                 kind = "ceremonial" if art == "emblem" else "programme"
                 prompt = f"Programme: {title}.\nDispatch: {dispatch.brief}."
-                event, value = read_dispatch(backend, view, theme, prompt, instructions, attempt)
+                event, value = read_dispatch(backend, view, theme, prompt, attempt)
                 if event == "missing":
                     raise ModelMissing(value)
                 if event == "error":

@@ -191,7 +191,8 @@ class Dialogue:
         self.last_cue = record.get("cue", "") or self.last_cue
 
 
-def generation(backend, messages, role, labels, rejected, seal, instructions, *, finish_sentences=False):
+def generation(backend, messages, role, labels, rejected, seal, instructions, *,
+               finish_sentences=False, token_limit=None):
     """One producer per turn. A bounded mailbox applies backpressure."""
     inbox = queue.Queue(maxsize=32)
     stopped = threading.Event()
@@ -211,7 +212,7 @@ def generation(backend, messages, role, labels, rejected, seal, instructions, *,
             raw = ""
             value = ""
             visible = ""
-            with closing(backend.respond(messages, role, labels, rejected)) as stream:
+            with closing(backend.respond(messages, role, labels, rejected, token_limit=token_limit)) as stream:
                 for fragment in stream:
                     raw += fragment[: MAX_REPLY - len(raw)]
                     value = FRAME_ECHO.sub("", clean(raw))
@@ -245,6 +246,28 @@ def generation(backend, messages, role, labels, rejected, seal, instructions, *,
     worker = threading.Thread(target=run, name="ollama-stream", daemon=True)
     worker.start()
     return inbox, stopped, worker
+
+
+def read_segment(backend, view, messages, labels, rejected, *, token_limit=None):
+    """Wait for a complete reading while keeping the terminal responsive."""
+    backend.start()
+    inbox, stopped, worker = generation(
+        backend, messages, "system", labels, rejected, False, instruction_spans(messages[0]["content"]),
+        finish_sentences=True, token_limit=token_limit,
+    )
+    try:
+        while True:
+            view.pump(0.035)
+            try:
+                event, value = inbox.get_nowait()
+            except queue.Empty:
+                continue
+            if event != "text":
+                break
+    finally:
+        stopped.set()
+    worker.join()
+    return event, value
 
 
 def live(backend, dialogue, archive, view, session, turns, deadline=float("inf")):

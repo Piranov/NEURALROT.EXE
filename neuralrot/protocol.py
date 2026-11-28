@@ -5,6 +5,7 @@ FORMATS = {
     "radio": "Use a brief broadcast, aircheck, or editorial cut-in.",
     "state-radio": "Read a brief official bulletin or a numbered correction on air.",
     "novograd-radio": "Read one finished Novograd state broadcast.",
+    "paranoia-feed": "Transmit a finished item on the fictional pirate feed.",
     "bbs": "Use a terse message-board post, subject line, or file listing.",
     "dialogue": "Speak one thought, question, or objection directly.",
     "intercept": "Transmit a packet, identifier, or fragment of intercepted traffic.",

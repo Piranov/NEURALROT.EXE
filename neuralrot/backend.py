@@ -169,11 +169,13 @@ class Ollama:
         finally:
             conn.close()
 
-    def respond(self, messages, role, labels, rejected):
+    def respond(self, messages, role, labels, rejected, *, token_limit=None):
         settings = self.settings
         self.stats = {}
         self.output_limited = False
         tokens = min(settings.tokens, settings.explorer_tokens) if role == "explorer" else settings.tokens
+        if token_limit is not None:
+            tokens = min(tokens, token_limit)
         temperature = min(2, max(0, settings.temperature + (settings.surrealism - 0.5) * 0.6))
         if rejected and 0 < temperature < 1.65:
             temperature = min(1.65, temperature + rejected * 0.12)

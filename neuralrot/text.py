@@ -42,3 +42,7 @@ def clean(value):
 
 def inline(value):
     return " ".join(clean(value).splitlines())
+
+
+def bounded_text(value, maximum):
+    return isinstance(value, str) and 0 < len(value) <= maximum and clean(value) == value and "\n" not in value

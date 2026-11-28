@@ -1,37 +1,23 @@
 name = "PARANOIA.NET"
-line = "PRIVATE BBS / AFTER-HOURS FEED / REDACTION LEVEL 03"
-explorer = "SPOOLWITNESS"
-system = "CLOCKFORK"
-signal = "EMERGENCY CUT-IN"
-palette = [131, 173, 130]
+line = "UNAUTHORIZED BROADCAST / MIRROR 07"
+explorer = "THE BROADCASTER"
+system = "THE INFORMANT"
+signal = "MIRROR 07"
+palette = [167, 230, 179]
 background = 16
-seal_signatures = true
-presentation = "document"
-finish_sentences = true
-status = "NODE/$node  CASE $sector  SEALED $count  TRUST $integrity"
-seed = "DID YOU KNOW???? CASE 07-H. The clocks lost a minute when FRIDGE-08 stopped humming. A floppy stamped 1987 says it will happen tomorrow."
-explorer_prompt = "SPOOLWITNESS is a frantic late-night host on a fictional BBS. Shout a hook like DID YOU KNOW???? Then link the evidence to a different ordinary object in one short sentence. All people, groups and incidents are invented."
-system_prompt = "CLOCKFORK is a suspicious rival caller. Start with a blunt denial like WRONG FREQUENCY. In one short sentence, cite a new object or number and blame a different fictional culprit."
-explorer_frame = "Shout a hook, then give one new claim about a mundane object."
-system_frame = "Dispute the last claim. Name different evidence in one short sentence."
-explorer_example = ["FRIDGE-08 dropped exactly 61 seconds.", "DID YOU KNOW???? The parking meters use that extra second to reboot the pigeons."]
-system_example = ["Pigeon tags match the clock pulse.", "WRONG FREQUENCY. Exhibit 07-F records a fax machine billing the Ministry of Static for every missing minute."]
-mutations = ["A caller has receipts for an entire seventh floor missing from the calendar.", "A pigeon tag carries a municipal firmware version dated tomorrow.", "The Ministry of Static issues a denial six minutes before the question.", "A reel labeled DEAD AIR contains the ticking of thirteen clocks and only twelve microphones."]
-artifacts = ["hex", "barcode", "waterfall"]
+presentation = "paranoia-feed"
+performance = "paranoia"
+chrome = "channel"
+seed = "Private mirror. The truth is leaking."
+explorer_prompt = "The pirate host builds a conspiracy from a leaked exhibit."
+system_prompt = "The anonymous source leaks a fictional exhibit."
+mutations = ["The source goes offline. A second exhibit contradicts the first."]
 
 [sampling]
-temperature = 1.0
-top_p = 0.95
-explorer_tokens = 48
-tokens = 60
+temperature = 0.85
+top_p = 0.93
+tokens = 148
 repeat_penalty = 1.14
-pause = 1.5
-typing_ms = 13
-artifact_every = 5
-
-[rot]
-pressure = 1.30
-switch = ["bbs", "radio", "intercept"]
-mutate = ["A rival caller claims an exhibit was fabricated by the receiver itself.", "Take opposite positions on whether firmware update 0.00 occurred before the clocks were installed."]
-corrupt = ["The key floppy was empty every day until its weather forecast became false. The case index says the other way around."]
-fracture = ["Reopen the case in a mirror of the board where all exhibits are numbered in reverse. Two genuine facts survive, both filed under NOISE."]
+pause = 1.45
+typing_ms = 9
+glitch_chance = 0.0

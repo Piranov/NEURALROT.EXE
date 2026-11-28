@@ -16,6 +16,7 @@ from .backend import BackendError, ModelMissing, Ollama, ServerUnavailable
 from .display import with_terminal
 from .engine import Dialogue, live
 from .novograd import load_station, novograd_live
+from .paranoia import INTENSITIES, load_network, paranoia_live
 from .performances import procedural_live, reveal_morse
 from .settings import CONFIG, ROOT, STATE, WINDOWS, load_settings, load_theme, theme_paths
 from .spectrum import spectrum_live
@@ -49,6 +50,7 @@ def parser():
     cli.add_argument("--headless", action="store_true", help="print dialogue to stdout")
     cli.add_argument("--debug", action="store_true", help="show model details and ROT decisions")
     cli.add_argument("--no-art", action="store_true", help="disable procedural plates and their sensory input")
+    cli.add_argument("--intensity", choices=INTENSITIES, help="set the PARANOIA.NET intensity")
     cli.add_argument("--turns", type=int, default=0, metavar="N", help="stop after N completed transmissions")
     return cli
 
@@ -101,6 +103,7 @@ def pick_theme(exclude=None, offline=False):
 def run_session(theme, settings, archive, session, retained, args):
     last = retained[-1] if retained else None
     station = load_station() if theme.performance == "novograd" else None
+    mirror = load_network(args.intensity) if theme.performance == "paranoia" else None
     backend = None
     if theme.backend_policy == "required":
         backend = Ollama(settings)
@@ -129,6 +132,8 @@ def run_session(theme, settings, archive, session, retained, args):
             return spectrum_live(theme, settings, archive, view, session, args.turns, last, deadline)
         if station:
             return novograd_live(theme, settings, backend, archive, view, session, args.turns, retained, deadline, station)
+        if mirror:
+            return paranoia_live(theme, settings, backend, archive, view, session, args.turns, retained, deadline, mirror)
         if theme.backend_policy != "required":
             return procedural_live(theme, settings, backend, archive, view, session, args.turns, last, deadline)
         dialogue = Dialogue(theme, settings)

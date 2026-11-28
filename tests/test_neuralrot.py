@@ -315,6 +315,56 @@ class IntegrationTests(unittest.TestCase):
         self.assertEqual(process.wait(timeout=5), 0)
         self.assertEqual(termios.tcgetattr(slave), before)
 
+    def test_paranoia_retries_with_a_new_exhibit_and_replays_without_model_calls(self):
+        def read_exhibit(payload):
+            exhibit = payload["messages"][-1]["content"].splitlines()[0]
+            return [exhibit.split("): ", 1)[-1]]
+
+        self.server.responses.extend([["Unplug your refrigerator and contact your technician for more advice."],
+                                      read_exhibit, read_exhibit])
+        live = self.cli("--theme", "paranoia-net", "--intensity", "total-meltdown", "--headless", "--turns", "2")
+        self.assertIn("THE TRUTH IS LEAKING.", live.stdout)
+        self.assertIn("[C-0001/1]", live.stdout)
+        first, second = [payload["messages"][-1]["content"] for payload in self.server.payloads]
+        self.assertNotEqual(first, second)
+        self.assertIn("second source", second)
+        self.assertIn("mundane or editorial reading", self.cli("--diagnostics", "latest").stdout)
+        resumed = self.cli("--resume", "latest", "--intensity", "total-meltdown", "--headless", "--turns", "1")
+        self.assertIn("[C-0001/2]", resumed.stdout)
+        tape = self.cli("--replay", "latest", "--headless", "--speed", "100")
+        self.assertEqual(tape.stdout, live.stdout + resumed.stdout)
+        self.assertEqual(len(self.server.payloads), 3)
+
+    def test_paranoia_screensaver_resizes_and_restores_terminal(self):
+        master, slave = pty.openpty()
+        self.addCleanup(os.close, master)
+        self.addCleanup(os.close, slave)
+        before = termios.tcgetattr(slave)
+        fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack("HHHH", 29, 100, 0, 0))
+        process = subprocess.Popen([*self.command, "--theme", "paranoia-net", "--screensaver"],
+                                   stdin=slave, stdout=slave, stderr=slave, env=dict(os.environ, TERM="xterm-256color"))
+        self.addCleanup(self.stop_process, process)
+        self.read_until(master, b"UNAUTHORIZED BROADCAST")
+        fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack("HHHH", 12, 34, 0, 0))
+        process.send_signal(signal.SIGWINCH)
+        self.read_until(master, b"PRIVATE MIRROR 07")
+        os.write(master, b" ")
+        self.assertEqual(process.wait(timeout=5), 0)
+        self.assertEqual(termios.tcgetattr(slave), before)
+
+    def test_legacy_paranoia_tape_keeps_document_presentation(self):
+        from neuralrot.performances import local_record
+
+        theme = replace(load_theme("paranoia-net"), performance="dialogue",
+                        presentation="document", system="CLOCKFORK")
+        session = new_id()
+        archive = Archive(self.directory, load_settings())
+        with archive.writer():
+            archive.append(local_record(theme, session, 1, "The original count has been sealed.", 0, 0))
+        replay = self.cli("--replay", session, "--headless", "--speed", "100")
+        self.assertIn("FILE 0001    CLOCKFORK    [RESTRICTED]", replay.stdout)
+        self.assertEqual(self.server.payloads, [])
+
     def test_dungeon_protects_narration_and_preserves_commands(self):
         self.server.responses.extend([
             (["GO NORTH"], {"done_reason": "length"}),
