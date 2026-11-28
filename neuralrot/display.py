@@ -16,6 +16,7 @@ from .paranoia_art import INK as MIRROR_INK, artwork as mirror_art
 from .protocol import telemetry, transmission
 from .romance import line_heading, line_attachment
 from .romance_art import romance_plate
+from .shell_session import HOME as SHELL_HOME, prompt as shell_prompt
 from .spectrum import LEVELS, PALETTE, columns
 
 from .text import clean, inline
@@ -110,6 +111,12 @@ class TextView:
             print(f"[{status}] {inline(detail)}", file=sys.stderr, flush=True)
 
     def commit(self, record):
+        if shell := record.get("linux_shell"):
+            output = "\n" + shell["output"] if shell["output"] else ""
+            print(f"{shell_prompt(shell['before'])}{record['text']}{output}\n", flush=True)
+            if self.debug and (diagnostics := record.get("diagnostics")):
+                print(f"[BASH] {', '.join(map(inline, diagnostics))}", file=sys.stderr, flush=True)
+            return
         if scene := record.get("irc"):
             hour, minute = divmod(scene["minute"], 60)
             nick, lines = packet_lines(scene, self.procedural)
@@ -236,6 +243,7 @@ class Terminal:
                                 (3, 3, 3) if self.performance == "lost-adventure" else
                                 (5, 6, 7) if self.performance == "romance-link" else
                                 (6, 7, 4) if self.performance == "irc-channel" else
+                                (7, 7, 7) if self.performance == "linux-shell" else
                                 (6, 7, 4) if art["id"] == "siglost" else (5, 6, 4))
                     color = color if color < curses.COLORS else fallback[index - 1]
                     curses.init_pair(index, color, color_background)
@@ -275,6 +283,8 @@ class Terminal:
                 self.cut_until = time.monotonic() + (0.7 + 0.18 * feed["heat"]) / self.clock_speed
         if romance := scene.get("romance"):
             self.phase = {"romance": romance}
+        if shell := scene.get("linux_shell"):
+            self.phase = {"linux_shell": shell}
         self.active = (role, inline(label), inline(cue), scene.get("format", self.style),
                        plate(scene.get("artifact")) if self.procedural else ())
         if plan := scene.get("rot"):
@@ -322,7 +332,7 @@ class Terminal:
             self.last_plan = ", ".join(map(inline, record.get("diagnostics", {})))
         if record.get("irc") and self.debug:
             self.last_plan = ", ".join(map(inline, record.get("diagnostics", {})))
-        for key in ("broadcast", "case_feed", "romance", "irc"):
+        for key in ("broadcast", "case_feed", "romance", "irc", "linux_shell"):
             if key in record:
                 phase = {key: record[key]}
                 break
@@ -430,6 +440,11 @@ class Terminal:
 
         if self.performance == "irc-channel":
             self.draw_irc(put, height, width, primary, pale, dim)
+            self.window.refresh()
+            return
+
+        if self.performance == "linux-shell":
+            self.draw_linux_shell(put, height, width, primary, pale, dim, blink)
             self.window.refresh()
             return
 
@@ -704,6 +719,28 @@ class Terminal:
         key = "ANY KEY" if self.mode == "screensaver" else "Q EXIT"
         if width >= len(footer) + len(key) + 3:
             put(height - 1, rail - len(key), key, amber)
+
+    def draw_linux_shell(self, put, height, width, prompt_ink, command_ink, output_ink, blink):
+        gutter = 1 if width >= 28 else 0
+        available = max(1, width - 1 - gutter)
+        rows = deque(maxlen=height)
+        cwd = SHELL_HOME
+        for entry in self.entries:
+            if shell := entry[7].get("linux_shell"):
+                command = shell_prompt(shell["before"]) + entry[3]
+                rows.extend((line, command_ink) for line in wrap(command, available))
+                if shell["output"]:
+                    for output in shell["output"].split("\n"):
+                        ink = output_ink if output.startswith(("Try ", "    ")) else prompt_ink
+                        rows.extend((line, ink) for line in wrap(output, available))
+                rows.append(("", output_ink))
+                cwd = shell["after"]
+        active = self.phase.get("linux_shell") if self.active else None
+        current = (shell_prompt(active["before"]) + self.visible) if active else shell_prompt(cwd)
+        cursor = "█" if blink % 2 == 0 else " "
+        rows.extend((line, command_ink) for line in wrap(current + cursor, available))
+        for row, (line, ink) in enumerate(rows):
+            put(row, gutter, line, ink)
 
     def irc_color(self, index, fallback):
         if index not in self.extra_colors:

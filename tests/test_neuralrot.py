@@ -551,6 +551,46 @@ class IntegrationTests(unittest.TestCase):
         self.assertIn("<Ph4nt0m> old channel log", replay.stdout)
         self.assertEqual(self.server.payloads, [])
 
+    def test_linux_shell_commits_commands_and_replays_real_results(self):
+        self.server.responses.extend([
+            (["mkdir ~/la", "b"], {"done_reason": "stop", "eval_count": 36}),
+            ["cd ~/lab"],
+            ["echo access granted > note.txt"],
+            ["cat note.txt"],
+            (["touch should", "-not-exist"], {"done_reason": "length"}),
+        ])
+        live = self.cli("--theme", "noob-hacker", "--headless", "--turns", "4")
+        self.assertIn("r00t@blackbox:~/lab$ echo access granted > note.txt", live.stdout)
+        self.assertNotIn("TOY-OS", live.stdout)
+        self.assertNotIn("NEURALROT", live.stderr)
+        resumed = self.cli("--resume", "latest", "--headless", "--turns", "3")
+        self.assertIn("r00t@blackbox:~/lab$ cat note.txt\naccess granted", resumed.stdout)
+        archive = Archive(self.directory, load_settings())
+        session = archive.summaries()[0]
+        rows = list(archive.records(session))
+        self.assertEqual(len(rows), 7)
+        self.assertIn("/home/r00t/lab/note.txt", rows[-1]["world"]["entries"])
+        self.assertNotIn("/home/r00t/lab/should-not-exist", rows[-1]["world"]["entries"])
+        self.assertTrue(any("switched to local command" in row["diagnostics"] for row in rows[4:]))
+        self.assertTrue(all(not row.get("artifact") and not row["cue"] for row in rows))
+        calls = len(self.server.payloads)
+        replay = self.cli("--headless", "--replay", session, "--speed", "100")
+        self.assertEqual(replay.stdout, live.stdout + resumed.stdout)
+        self.assertEqual(len(self.server.payloads), calls)
+
+    def test_old_noob_hacker_tapes_keep_their_original_prompt(self):
+        from neuralrot.performances import local_record
+
+        theme = replace(load_theme("noob-hacker"), performance="shell", presentation="shell")
+        session = new_id()
+        archive = Archive(self.directory, load_settings())
+        record = local_record(theme, session, 1, "old toy console", 0, 0)
+        with archive.writer():
+            archive.append(record)
+        replay = self.cli("--replay", session, "--headless", "--speed", "100")
+        self.assertIn("old toy console", replay.stdout)
+        self.assertEqual(self.server.payloads, [])
+
     def test_terminal_resize_and_interrupt_restores_tty(self):
         master, slave = pty.openpty()
         self.addCleanup(os.close, master)

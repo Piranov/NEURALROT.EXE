@@ -1,26 +1,32 @@
-[BOOT MESSAGE] A progress bar demands written permission to reach 58 percent.
-r00t@toy:~$ ls, cd vault, cat readme.nfo, how are you today?
+r00t@blackbox:~/memory$ pws
+bash: pws: command not found
 
-ls,: command not found
-/. ls: command not found
+r00t@blackbox:~/memory$ pwd
+/home/r00t/memory
 
-r00t@toy:~$ ls, cd vault, cat readme.nfo, how are you today?
+r00t@blackbox:~/memory$ cd ~/Downloads
 
-ls,: command not found
-/. ls: command not found
+r00t@blackbox:~/Downloads$ cat internet.py
+cat: internet.py: No such file or directory
 
-r00t@toy:~$ cd /tmp
+r00t@blackbox:~/Downloads$ ls
+internet.txt
 
-0DDD  93 9F 6D C4 AD 1B 74 35
-0DE5  2A 70 A0 ED F6 09 CD B0
-0DED  B5 D6 F9 76 63 9E 9F AE
-0DF5  22 39 CA 49 E9 3A DB 3A
-0DFD  0B 48 64 0A 71 99 87 A6
-[ cwd /tmp ]
-cd /tmp. [ cwd /tmp ]
+r00t@blackbox:~/Downloads$ python3 ~/Documents/check.py
+ready
 
-r00t@toy:~$ cat readme.nfo, how are you today?
+r00t@blackbox:~/Downloads$ sodu apt install hacker
+bash: sodu: command not found
 
-[BOOT MESSAGE] An imaginary status light declares victory over an empty directory.
-cat: readme.nfo, how are you today?: file unavailable
-cat: readme.nfo, how are you today?: file unavailable
+r00t@blackbox:~/Downloads$ sudo apt install hacker
+E: Unable to locate package hacker
+
+r00t@blackbox:~/Downloads$ python3 ~/Documents/check.py
+ready
+
+r00t@blackbox:~/Downloads$ touch hackscript.py
+
+r00t@blackbox:~/Downloads$ apt-cache search skill
+
+r00t@blackbox:~/Downloads$ whichh
+bash: whichh: command not found

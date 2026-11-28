@@ -13,6 +13,7 @@ from .novograd import valid_broadcast
 from .paranoia import valid_feed
 from .protocol import FORMATS
 from .romance import valid_scene as valid_romance_scene, valid_state as valid_romance_state
+from .shell_session import valid_scene as valid_linux_shell
 from .settings import PERFORMANCES, WINDOWS
 from .spectrum import valid_frame
 
@@ -98,6 +99,10 @@ def valid(record, session):
         return False
     if ("case_feed" in record or performance == "paranoia") and not valid_feed(record.get("case_feed")):
         return False
+    if "linux_shell" in record or performance == "linux-shell":
+        if (record["cue"] or record.get("artifact") is not None
+                or not valid_linux_shell(record.get("linux_shell"), record.get("world"), record["text"])):
+            return False
     if "irc" in record or performance == "irc-channel":
         scene, state = record.get("irc"), record.get("world")
         if (record["cue"] or record.get("artifact") is not None or not valid_irc_scene(scene)

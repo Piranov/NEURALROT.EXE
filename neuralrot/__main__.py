@@ -24,6 +24,7 @@ from .performances import procedural_live, reveal_morse
 from .romance import PRESETS, load_line
 from .romance_live import romance_live
 from .settings import CONFIG, ROOT, STATE, WINDOWS, load_settings, load_theme, theme_paths
+from .shell_session import shell_live
 from .spectrum import spectrum_live
 from .text import clean, inline
 from .transcript import Archive, new_id
@@ -133,13 +134,15 @@ def run_session(theme, settings, archive, session, retained, args):
             view.seek(retained[0]["turn"] - 1)
             for record in retained:
                 view.commit(record)
-        elif not view.interactive and (args.debug or theme.performance not in ("morse", "equations", "cats", "lost-adventure", "romance-link", "irc-channel")):
+        elif not view.interactive and (args.debug or theme.performance not in ("morse", "equations", "cats", "lost-adventure", "romance-link", "irc-channel", "linux-shell")):
             details = f" / {archived_model}" if args.debug else ""
             print(f"NEURALROT.EXE {inline(theme.name)} / {session}{details}", file=sys.stderr, flush=True)
         if theme.performance == "spectrum":
             return spectrum_live(theme, settings, archive, view, session, args.turns, last, deadline)
         if theme.performance == "lost-adventure":
             return dungeon_live(theme, settings, backend, archive, view, session, args.turns, retained, deadline)
+        if theme.performance == "linux-shell":
+            return shell_live(theme, settings, backend, archive, view, session, args.turns, retained, deadline)
         if irc:
             return irc_live(theme, settings, backend, archive, view, session, args.turns, retained, deadline, irc)
         if private_line:
@@ -260,7 +263,8 @@ def main():
                 theme = pick_theme(offline=offline)
             else:
                 theme = load_theme(overrides["theme"] or settings.theme)
-            scene_key = {"lost-adventure": "dungeon", "romance-link": "romance", "irc-channel": "irc"}.get(theme.performance)
+            scene_key = {"lost-adventure": "dungeon", "romance-link": "romance", "irc-channel": "irc",
+                         "linux-shell": "linux_shell"}.get(theme.performance)
             if retained and scene_key and not retained[-1].get(scene_key):
                 if args.debug:
                     print(f"{theme.name}: starting a new session from the legacy recording", file=sys.stderr)

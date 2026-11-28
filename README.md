@@ -90,7 +90,7 @@ Use the middle column after `--theme`, for example `./bin/neuralrot --theme limi
 | LIMINAL.EXE | `liminal` | Two surveyors compare conflicting maps of carpeted corridors and empty pools. |
 | MEOW.EXE | `meow` | **Offline.** Multilingual meows, purrs, and blinking ASCII cats. |
 | MIDDLE MANAGEMENT FROM HELL | `management-hell` | Impossible assignments pile up as a manager keeps changing their deadlines. |
-| n00b h4ck3r | `noob-hacker` | A confident operator mistypes commands against a tiny fictional filesystem. |
+| n00b h4ck3r | `noob-hacker` | An overconfident operator looks for hacking skills in a plain Debian-style Bash session. |
 | PARANOIA.NET | `paranoia-net` | A pirate host, anonymous sources, and case boards link numbered exhibits to increasingly impossible plots. |
 | PHOSPHOR | `phosphor` | A municipal fibre ring has an unexpected fifth station. |
 | QUEST//UNHINGED | `quest-unhinged` | An underwater tax office takes edible doorbells and structural divorces seriously. |
@@ -184,6 +184,7 @@ Ollama writes dialogue and readings locally. NEURALROT’s private Linux runner 
 - DUNGEON//1983 loads the Blackwater keep and the snowbound Meridian observatory in turn. The local model plays one command at a time. The game keeps the map, puzzles, inventory and score. Each ending loads a fresh adventure. [Sample adventure](docs/channel-pack/transcripts/dungeon-1983.txt)
 - HOT//PLUG pairs two machines and gives their relationship a history. Private letters, jealous suspicions and reunions change what they talk about. Run `./bin/neuralrot --theme hot-plug --romance-intensity thermal-runaway` to turn up the drama. [HOT//PLUG presets and private line](docs/channel-pack/README.md#hotplug)
 - IRC WARS runs a fictional channel with its own roster, modes and kickbans. Watch a fake release or a bad screenshot turn into a fight. [IRC WARS channel log and editable culture](docs/channel-pack/README.md#irc-wars)
+- n00b h4ck3r runs one simulated Bash prompt. Commands can create files and change directories inside the session. [Sample shell session](docs/channel-pack/transcripts/noob-hacker.txt)
 
 ## Troubleshooting
 

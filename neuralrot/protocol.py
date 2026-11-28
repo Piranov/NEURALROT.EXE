@@ -22,6 +22,7 @@ FORMATS = {
     "private": "Write one private network message.",
     "irc-channel": "Send a single line to the local channel.",
     "irc": "Write one short IRC message.",
+    "linux-shell": "Show a Bash command and its simulated output.",
     "shell": "Write one fictional console entry.",
 }
 METRICS = {"clock", "count", "integrity", "sector", "reality", "node", "hex"}

@@ -34,7 +34,7 @@ Copy individual settings from [config.channel-pack.toml](../../config.channel-pa
 - **EQUATION** supports `equation_mode = "coherent"`, `"surreal"`, or `"mixed"`. Set `equation_depth` and `equation_width` to change the generated expressions. Coherent mode uses symbolic identities. Long layout rows can be cropped in narrow panes.
 - **SPECTRUM** exposes `spectrum_fps`, `spectrum_bandwidth` in kHz, `spectrum_density`, and `spectrum_noise`. The `spectrum_band` presets are `shortwave`, `amateur`, `deep-space`, `cold-war`, `extraterrestrial`, and `industrial`. All signals are simulated.
 
-Theme TOML files can set `chrome` to `full`, `channel`, or `bare`. `performance` selects the performance engine and whether it needs a model. The themes configure style, prompts, events and pacing. [DUNGEON//1983 rooms and puzzles](../../neuralrot/dungeon_content.py) · [Toy disk and other stateful worlds](../../neuralrot/worlds.py)
+Theme TOML files can set `chrome` to `full`, `channel`, or `bare`. `performance` selects the performance engine and whether it needs a model. The themes configure style, prompts, events and pacing. [DUNGEON//1983 rooms and puzzles](../../neuralrot/dungeon_content.py) · [Simulated Bash commands](../../neuralrot/shell_session.py)
 
 ## DUNGEON//1983
 
@@ -78,5 +78,7 @@ Use `--list-sessions` to find your tapes, `--replay latest` to play one, and `--
 HOT//PLUG retains the pairing, the chosen preset and its shared memories when you resume. Older NODE_01/NODE_02 tapes still replay in their original format. Resuming one starts a separate private line with a new pairing.
 
 IRC WARS resumes the current argument, membership, nicknames, mode and pending returns. Older IRC WARS recordings replay in their original format. Resuming one opens a separate channel session.
+
+n00b h4ck3r resumes its working directory, files, permissions, and current obsession. Its commands and output come from an in-memory simulation. Older Toy OS recordings replay in their original format. Resuming one opens a separate Bash session.
 
 The waterfall saves about one checkpoint per second while animating at full speed. Replay shows those checkpoints, and resume continues the saved signals and trace. `--headless --turns N` prints N captured frames for the waterfall or N transmissions for the turn-based channels. The app rotates all recordings according to its storage limits.
