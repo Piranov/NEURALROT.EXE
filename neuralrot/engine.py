@@ -7,16 +7,25 @@ from collections import Counter, deque
 from contextlib import closing
 from math import ceil
 
+from .art import plate
 from .backend import BackendError, MAX_REPLY, ModelMissing
-from .text import clean
+from .protocol import FORMATS
+from .rot import RotEngine
+from .text import clean, seal_signatures
 
 ROLES = ("explorer", "system")
 WORDS = re.compile(r"\w+")
 DIGITS = re.compile(r"\d+")
-ROLE_BREAK = re.compile(r"(?im)^\s*(?:as an ai\b|(?:okay,?\s+)?let me (?:think|try to figure)|(?:hmm,?\s+)?the user (?:is|wants|has just)\b)")
+ROLE_BREAK = re.compile(
+    r"(?im)^\s*(?:as an ai\b|(?:i(?:'m| am) sorry,? (?:but )?)(?:as an ai\b|i (?:can(?:not|'t)|am unable to) assist)|"
+    r"(?:okay,?\s+)?let me (?:think|try to figure)|(?:hmm,?\s+)?the user (?:is|wants|has just)\b|"
+    r"\[(?:transmit|produce|write|print|emit) (?:an?(?:other)? |one |the next ))"
+)
+FRAME_ECHO = re.compile(r"(?im)^\s*\(?Next transmission(?::[^\n]*)?\)?[ \t]*(?:\n|$)")
 ASSISTANT_PHRASES = (
     "happy to help", "feel free to reach out", "how i can assist", "let me know how i can help",
     "what s on your mind", "help with any questions ideas or tasks", "provide more context or clarify",
+    "if you need help", "happy to assist", "please provide more details", "follow up on your request",
 )
 
 
@@ -53,6 +62,9 @@ def degenerate(text, history, peer):
             old = set(trigrams(fingerprint(previous).split()))
             if len(unique & old) / len(unique | old) > 0.8:
                 return "echo detected"
+        previous_wire = set(trigrams(fingerprint(peer).split()))
+        if len(words) >= 24 and len(unique & previous_wire) / len(unique | previous_wire) > 0.87:
+            return "echo detected"
     if re.search(r"([a-z0-9]{1,5})\1{7,}", text, re.I) and len(key) < 80:
         return "stuck symbol"
     return ""
@@ -64,6 +76,10 @@ class Dialogue:
         self.history = {role: deque(maxlen=settings.history_pairs) for role in ROLES}
         self.recent = {role: deque(maxlen=6) for role in ROLES}
         self.last = theme.seed
+        self.anchors = []
+        self.anchor_until = 0
+        self.last_cue = ""
+        self.rot = RotEngine(theme, settings)
         self.turn = 0
         self.elapsed = 0
 
@@ -71,28 +87,53 @@ class Dialogue:
     def role(self):
         return ROLES[self.turn % 2]
 
-    def messages(self, cue, rejected=0):
+    def messages(self, cue, rejected=0, *, intervention=None, artifact=None, style=None):
         prompt = getattr(self.theme, self.role + "_prompt")
         # Bound the recent dialogue independently for each entity. Leave room
         # in the context window for role markers and completion tokens.
         limit = min(self.settings.history_chars, max(600, (self.settings.context - self.settings.tokens - 128) * 2))
-        current = self.last[-(limit // 2):]
+        stage = intervention["stage"] if intervention else 0
+        blocks = []
         if cue:
-            current = f"[{self.theme.signal}: {cue}]\n{current}"
+            blocks.append(f"[{self.theme.signal}: {cue}]")
+        memories = (intervention.get("memories", []) if stage >= 3
+                    else self.anchors if self.turn < self.anchor_until else [])
+        if memories:
+            blocks.append("Recovered from the previous feed:\n" + "\n".join(memories))
+        if artifact and artifact["feed"]:
+            blocks.append("Plate on this channel:\n" + "\n".join(plate(artifact)))
+        frame = getattr(self.theme, self.role + "_frame")
+        if style and style != self.theme.presentation:
+            frame = f"{frame} {FORMATS[style]}"
+        opening = self.last if stage < 3 else ""
+        if stage == 4:
+            opening = "A new circuit comes online in the same world. Begin at the incident above."
+        available = max(0, min(limit // 2, limit - sum(map(len, blocks)) - len(frame) - 24))
+        if opening and available:
+            if stage >= 3:
+                blocks.append(opening[:available])
+            else:
+                blocks.insert(0, opening[-available:])
         if self.settings.format == "chat":
-            speaker = getattr(self.theme, self.role)
-            instruction = "Type the next command or message." if self.role == "explorer" else "Print the terminal's response."
-            current = f"{current}\n\n{speaker}, {instruction}"
+            blocks.append(f"Next transmission: {frame}")
+        elif style and style != self.theme.presentation:
+            blocks.append(frame)
+        current = "\n\n".join(blocks)
         budget = limit - len(current)
         selected = []
-        for inbound, reply in reversed(self.history[self.role]):
+        history = [] if rejected >= 2 and not intervention else list(self.history[self.role])
+        if stage == 3:
+            history = history[:-1]
+        elif stage == 4:
+            history = []
+        for inbound, reply in reversed(history):
             budget -= len(inbound) + len(reply)
             if budget < 0:
                 break
             selected.append((inbound, reply))
         messages = [{"role": "system", "content": prompt}]
         example = getattr(self.theme, self.role + "_example")
-        if example and rejected < 3 and (not selected or self.settings.format == "chat"):
+        if example and rejected < 3 and stage != 2 and (not selected or self.settings.format == "chat"):
             messages.extend(({"role": "user", "content": example[0]}, {"role": "assistant", "content": example[1]}))
         for inbound, reply in reversed(selected):
             messages.extend(({"role": "user", "content": inbound}, {"role": "assistant", "content": reply}))
@@ -101,6 +142,18 @@ class Dialogue:
 
     def accept(self, record):
         role = record["role"]
+        intervention = record.get("rot") or {}
+        stage = intervention.get("stage", 0)
+        if stage == 4:
+            for other in ROLES:
+                self.history[other].clear()
+                self.recent[other].clear()
+            self.anchors = [clean(line) for line in intervention.get("memories", [])]
+            self.anchor_until = record["turn"] + 4
+        elif stage == 3:
+            for other in ROLES:
+                if self.history[other]:
+                    self.history[other].pop()
         if record.get("reset_history"):
             self.history[role].clear()
         self.last = clean(record["text"])
@@ -108,9 +161,10 @@ class Dialogue:
         self.recent[role].append(self.last)
         self.turn = record["turn"]
         self.elapsed = record["elapsed"]
+        self.last_cue = record.get("cue", "") or self.last_cue
 
 
-def generation(backend, messages, role, labels, rejected):
+def generation(backend, messages, role, labels, rejected, seal):
     """One producer per turn. A bounded mailbox applies backpressure."""
     inbox = queue.Queue(maxsize=32)
     stopped = threading.Event()
@@ -128,14 +182,18 @@ def generation(backend, messages, role, labels, rejected):
         try:
             backend.ready()
             raw = ""
+            value = ""
             with closing(backend.respond(messages, role, labels, rejected)) as stream:
                 for fragment in stream:
                     raw += fragment[: MAX_REPLY - len(raw)]
-                    if not post(("text", clean(raw))):
+                    value = FRAME_ECHO.sub("", clean(raw))
+                    if seal:
+                        value = seal_signatures(value)
+                    if not post(("text", value)):
                         return
                     if len(raw) >= MAX_REPLY:
                         break
-            post(("done", clean(raw).strip()))
+            post(("done", value.strip()))
         except ModelMissing as error:
             post(("missing", str(error)))
         except (BackendError, OSError) as error:
@@ -151,19 +209,44 @@ def live(backend, dialogue, archive, view, session, turns):
     start = time.monotonic() - dialogue.elapsed
     end = dialogue.turn + turns if turns else None
     failures = rejected = 0
+    rot = dialogue.rot
+    diagnostics = Counter()
     cue = ""
+    incident = artifact = None
+    incident_at = 0
+    superseded = []
     while end is None or dialogue.turn < end:
+        number = dialogue.turn + 1
+        manual = view.take_fracture()
+        stalled = incident and incident["stage"] < settings.rot_max_stage and rejected - incident_at >= 3
+        if not incident or manual or stalled:
+            plan = rot.plan(number, manual=manual, retries=rejected, last_cue=cue or dialogue.last_cue,
+                            pending=incident if stalled else None)
+            if plan:
+                if incident and len(superseded) < 4:
+                    superseded.append(incident)
+                incident, incident_at, cue = plan, rejected, plan["cue"]
+                if plan["stage"] >= 3 and artifact:
+                    artifact = artifact | {"feed": True}
+        if artifact is None and settings.procedural and theme.artifacts and (
+            (settings.artifact_every and number % settings.artifact_every == 0)
+            or (incident and incident["stage"] >= 3)
+        ):
+            artifact = {"kind": random.choice(theme.artifacts), "seed": random.getrandbits(32),
+                        "feed": bool(incident and incident["stage"] >= 3) or random.random() < settings.artifact_senses}
         if not cue and settings.mutation_every and dialogue.turn and dialogue.turn % settings.mutation_every == 0:
-            cue = random.choice(theme.mutations)
-        messages = dialogue.messages(cue, rejected)
+            cue = random.choice([event for event in theme.mutations if event != dialogue.last_cue] or theme.mutations)
+        style = (incident or {}).get("format", theme.presentation)
+        messages = dialogue.messages(cue, rejected, intervention=incident, artifact=artifact, style=style)
         role = dialogue.role
         label = getattr(theme, role)
         peer = getattr(theme, ROLES[(dialogue.turn + 1) % 2])
 
         began = time.monotonic()
-        view.begin(role, label, cue)
+        scene = {"format": style, "artifact": artifact, "rot": incident}
+        view.begin(role, label, cue, scene)
         backend.start()
-        inbox, stopped, worker = generation(backend, messages, role, (peer, label), rejected)
+        inbox, stopped, worker = generation(backend, messages, role, (peer, label), rejected, theme.seal_signatures)
         try:
             event = "text"
             while True:
@@ -192,28 +275,35 @@ def live(backend, dialogue, archive, view, session, turns):
             delay = max(idle, min(30, 2 ** min(failures - 1, 5)))
             if backend.private and failures % 3 == 0:
                 backend.close()
+            diagnostics["carrier-lost"] += 1
             view.cancel(f"CARRIER LOST / retry in {ceil(delay)}s", value)
             view.wait(delay)
             continue
         failures = 0
-        issue = degenerate(value, dialogue.recent[role], dialogue.last)
+        fresh_scene = incident and incident["stage"] >= 3
+        issue = degenerate(value, () if fresh_scene else dialogue.recent[role], "" if fresh_scene else dialogue.last)
         if issue:
             rejected += 1
-            if rejected >= 2:
-                dialogue.history[role].clear()
+            diagnostics[issue] += 1
+            if rejected >= 2 and not incident:
                 cue = random.choice([mutation for mutation in theme.mutations if mutation != cue] or theme.mutations)
             delay = min(12, 0.7 * rejected)
             view.cancel(issue.upper(), "retuning")
             view.wait(max(delay, idle))
             continue
-        reset_history = rejected >= 2
+        reset_history = rejected >= 2 and not incident
         rejected = 0
+        rot.accept(value, number, incident)
         record = {
-            "version": 1, "id": session, "turn": dialogue.turn + 1,
+            "version": 1, "id": session, "turn": number,
             "theme": theme.snapshot(), "model": settings.model,
             "role": role, "input": messages[-1]["content"], "text": value, "cue": cue,
             "started": round(began - start, 3), "elapsed": round(ended - start, 3),
             "reset_history": reset_history,
+            **scene, "rot_state": rot.state(),
+            "diagnostics": dict(diagnostics),
+            "rot_attempts": superseded,
+            "metrics": backend.stats,
             "presentation": {"observe": settings.mode == "observe", "typing_ms": settings.typing_ms,
                              "glitch_chance": settings.glitch_chance},
         }
@@ -223,5 +313,8 @@ def live(backend, dialogue, archive, view, session, turns):
         view.drain()
         view.commit(record)
         cue = ""
+        incident = artifact = None
+        superseded = []
+        diagnostics.clear()
         if end is None or dialogue.turn < end:
             view.wait(max(0, ended + max(settings.pause, idle) - time.monotonic()))

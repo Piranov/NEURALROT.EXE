@@ -1,0 +1,33 @@
+name = "LIMINAL.EXE"
+line = "MANUAL SURVEY RECORDER / FLOOR 0 / TIMEBASE UNSURE"
+explorer = "SIGHTLINE"
+system = "SECOND WALK"
+signal = "SURVEY ANOMALY"
+palette = [185, 194, 108]
+presentation = "research"
+status = "T+0?:$hex  PLAN $sector  REALITY $reality  LOG $count"
+seed = "At grid C-4, the carpet ends at the shallow end of a drained indoor pool. A school bell is heard through the lane numbers. Each surveyor has a different floor plan."
+explorer_prompt = "SIGHTLINE measures impossible familiar rooms. Write a brief field note with a coordinate, measurement, mundane object, or observation. Compare it with the last report. Be unsure as needed."
+system_prompt = "SECOND WALK surveys the same place from another route. Log a detail that supports or contradicts the other map. Use familiar textures and impossible geometry. Keep the unease quiet."
+explorer_frame = "Log one physical detail with a location or estimate."
+system_frame = "Log a second observation or draw a tiny floor-plan note."
+explorer_example = ["C-4. Pool depth: 0.8m. Carpet dry.", "C-4 from door 12: 0.8m to the carpet, but the painted depth is measured upwards."]
+system_example = ["Lab D smells like chlorine.", "D-2 / 00:1?. Two rows of beige monitors face the lockers. The lifeguard's chair has a serial cable."]
+mutations = ["The depth marker changes when read from the hallway.", "An old classroom clock ticks once for every closed door.", "The ceiling tile grid and the corridor map use different units.", "A familiar bedroom has a wall diagram for a commercial freezer."]
+artifacts = ["map", "geometry", "circuit"]
+
+[sampling]
+temperature = 0.86
+top_p = 0.91
+explorer_tokens = 62
+tokens = 101
+pause = 2.8
+typing_ms = 19
+artifact_every = 5
+
+[rot]
+cooldown = 1
+switch = ["anonymous", "intercept", "document"]
+mutate = ["Assume the other map is correct. Measure where your own corridor fails to line up.", "One surveyor recognizes the room and has no entry for how they arrived."]
+corrupt = ["The route that led to this room appears on the map as a drain. The surveyor remembers it being carpeted."]
+fracture = ["The record resumes in an empty school lab with a drain under each desk. One coordinate from the old survey is taped to a monitor."]

@@ -5,8 +5,19 @@ system = "PACKET RAT"
 signal = "COURIER ALERT"
 palette = [201, 87, 97]
 seed = "NULL PARADE COURIER 04. 3 uploads. The newest, STILLBOOT.NFO, credits a process that is currently logged on. ^/vault>"
-explorer_prompt = "You are VANTA, a member of a forgotten demoscene courier node. Type one short shell command or a terse note to a handle you just saw. Follow concrete files, groups and running productions. Stay inside the fictional node. Output only what you type."
-system_prompt = "You are Packet Rat, a decaying fictional demoscene courier node. Print short shell output, release notes, or sysop chatter. Create memorable release titles, executable names and crew handles. Make outputs specific to the latest command. Reuse existing names when useful."
+explorer_prompt = "VANTA is a jaded courier who thinks executable files can lie. Type a short command or note to inspect a release, crew, or live process. Favor specific names and odd version numbers."
+system_prompt = "PACKET RAT runs a decayed scene courier node. Print a short NFO excerpt, process list, or sysop cut-in. Give fictional crews, release files, and surprising dependencies. Skip service chatter."
 mutations = ["The upload scanner finds a live process inside a text file.", "A release changes group affiliation while being unpacked.", "An ASCII artist returns under a handle made of box-drawing characters.", "The courier finds a disk with a second ending to a known intro.", "A banned production moves itself to today's release directory."]
 explorer_example = ["VAULT> 1 new release. AFTIMG.NFO / PYRE UNIT", "type AFTIMG.NFO"]
 system_example = ["ls /vault", "AFTIMG.NFO   1.2k   PYRE UNIT\nPAL-TRAP.EXE 44k    FAR FIELD\nRUNNING: /vault/PAL-TRAP.EXE : 02 days 14:39"]
+status = "NULL PARADE  VAULT $sector  UP $clock  TX $count"
+artifacts = ["demoscene", "glyphs", "circuit"]
+
+[sampling]
+temperature = 1.01
+
+[rot]
+switch = ["bbs", "fragments"]
+mutate = ["A coder rejects the release notes: STILLBOOT is a ship timer, and the ship is the monitor."]
+corrupt = ["The same NFO has a second ending attributed to a process deleted before it was compiled."]
+fracture = ["The courier boots from a lost party disk. Its directory contains three releases and a runnable date."]

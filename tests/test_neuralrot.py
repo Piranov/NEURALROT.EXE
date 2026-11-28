@@ -32,6 +32,13 @@ class CoreTests(unittest.TestCase):
                                "\x9b2J\x9dsecret\x9cE\u202e\0\x7f\r\n"), "ABCDE\n")
         self.assertEqual(clean("░▒▓█ 例\n  > list"), "░▒▓█ 例\n  > list")
 
+    def test_fictional_seals_mask_official_signatures(self):
+        from neuralrot.text import seal_signatures
+
+        record = "Signed by Prime Minister Von Orr, on behalf of the Ministry of Roofs. Mr. A"
+        self.assertEqual(seal_signatures(record),
+                         "Signed by Prime Minister [SEALED], on behalf of the Ministry of Roofs. Mr. [SEALED]")
+
     def test_wrapping_uses_cells_and_keeps_blank_lines(self):
         self.assertEqual(clip("A界Z", 3), "A界")
         self.assertEqual(list(wrap("ABCD\n\n  ┌──┐", 4)), ["ABCD", "", "  ┌─", "─┐"])
@@ -148,7 +155,7 @@ class FixtureHandler(BaseHTTPRequestHandler):
                 self.wfile.write(json.dumps(event | {"done": False}).encode() + b"\n")
                 self.wfile.flush()
                 time.sleep(0.02)
-            self.wfile.write(b'{"done":true}\n')
+            self.wfile.write(b'{"done":true,"prompt_eval_count":42,"eval_count":9}\n')
         except (BrokenPipeError, ConnectionResetError):
             pass
 
@@ -179,9 +186,10 @@ class IntegrationTests(unittest.TestCase):
     def test_recovery_resume_and_replay(self):
         self.server.responses.extend([None, [], ["READ SPOOL"], ["Sector 34 aboard.\x1b[", "31m Try FILE-6."],
                                       ["OPEN FILE-6"]])
-        first = self.cli("--headless", "--turns", "2")
+        first = self.cli("--headless", "--debug", "--turns", "2")
         self.assertIn("CARRIER LOST", first.stderr)
         self.assertIn("EMPTY TRANSMISSION", first.stderr)
+        self.assertIn("prompt=42 output=9", first.stderr)
         self.assertIn("Sector 34 aboard. Try FILE-6.", first.stdout)
         self.assertNotIn("\x1b", first.stdout)
         final = self.cli("--headless", "--resume", "latest", "--turns", "1")
@@ -204,7 +212,9 @@ class IntegrationTests(unittest.TestCase):
         process = subprocess.Popen([*self.command, "--screensaver"], stdin=slave, stdout=slave, stderr=slave,
                                    env=dict(os.environ, TERM="xterm-256color"))
         self.addCleanup(self.stop_process, process)
-        self.read_until(master, b"NEURALROT.EXE")
+        display = self.read_until(master, b"TX 00000")
+        self.assertIn(b"NEURALROT.EXE", display)
+        self.assertNotIn(b"qwen", display)
         fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack("HHHH", 12, 33, 0, 0))
         process.send_signal(signal.SIGWINCH)
         self.read_until(master, b"NEURALROT.EXE")
@@ -223,6 +233,39 @@ class IntegrationTests(unittest.TestCase):
         self.assertTrue(left["prompt"].endswith("REED/09>"))
         self.assertIn("REED/09> LIST SPOOL\nRING/0>", right["prompt"])
         self.assertIn("\nREED/09>", right["options"]["stop"])
+
+    def test_rot_passes_incident_and_plate_to_backend_and_records_diagnostics(self):
+        from neuralrot.art import plate
+
+        config = self.directory / "config.toml"
+        with config.open("a") as file:
+            file.write("rot_window = 4\nartifact_every = 5\nartifact_senses = 1.0\n")
+        self.server.responses.extend([
+            ["I deeply appreciate your kindness. Have a wonderful evening."],
+            ["You're brilliant! Keep doing what you do, and all the best."],
+            ["Many thanks for the support. You can do this!"],
+            ["I agree completely. Stay strong, and goodbye."],
+            ["Sector 81 contains BELL.NFO."],
+        ])
+        showing = self.cli("--headless", "--turns", "5")
+        self.assertNotIn("qwen", showing.stderr)
+        self.assertNotIn("[ROT", showing.stderr)
+        self.assertNotIn("[OLLAMA]", showing.stderr)
+        record = json.loads(next(self.directory.glob("*.jsonl")).read_text().splitlines()[-1])
+        self.assertEqual(record["rot"]["stage"], 1)
+        self.assertTrue(record["rot"]["reason"][0].startswith("social:"))
+        self.assertEqual(record["metrics"]["eval_count"], 9)
+        actual_input = self.server.payloads[-1]["messages"][-1]["content"]
+        self.assertIn(record["rot"]["cue"], actual_input)
+        lines = "\n".join(plate(record["artifact"]))
+        self.assertIn(lines, actual_input)
+        self.assertIn(lines, showing.stdout)
+        archived = self.cli("--diagnostics", "latest")
+        self.assertEqual(json.loads(archived.stdout)["rot"], record["rot"])
+        replay = self.cli("--replay", "latest", "--headless", "--speed", "100")
+        self.assertIn(lines, replay.stdout)
+        stripped = self.cli("--replay", "latest", "--headless", "--speed", "100", "--no-art")
+        self.assertNotIn(lines, stripped.stdout)
 
     @staticmethod
     def stop_process(process):

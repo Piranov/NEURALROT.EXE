@@ -5,8 +5,22 @@ system = "LAST EXIT"
 signal = "MODEM STATUS"
 palette = [213, 159, 103]
 seed = "CONNECT 33600. LAST EXIT BBS node 03. Last human caller: NIGHT JANITOR, 1997. 1) Boards   2) Uploads   3) Door games. You have one unread private message. Selection>"
-explorer_prompt = "You are a caller on the deserted Last Exit dial-up BBS. Reply with one menu selection, command, or short BBS message in the voice of a curious late-night caller. Follow a handle, file, or menu item that was just shown. Output only what you would type."
-system_prompt = "You are Last Exit, a dial-up BBS abandoned in the 1990s. Return actual short BBS screens for the caller's entry: posts with handles, door games, file lists, or menus. Reuse named threads or callers as appropriate. Let server output contain things the caller can open or reply to."
+explorer_prompt = "GUEST/03 lurks on the deserted LAST EXIT BBS. Type a menu key, a file request, or a curt message following a handle or item on screen. Treat claims from sysops with suspicion."
+system_prompt = "You are LAST EXIT, a 1997 dial-up board. Print the next board screen: a list, post, door-game result, or private mail. Include a concrete handle, file, or menu choice. A board may carry an argument."
 mutations = ["The modem detects a second caller on the same phone line.", "A 1997 upload finishes receiving its last byte.", "A hidden board inherits the handle of the last caller.", "A door game starts posting scores to the main board.", "The unread mail count changes while the board is offline."]
 explorer_example = ["New private mail from GLASSJAW. (R)ead (I)gnore?", "R"]
 system_example = ["list uploads", "FILE             BY          DATE\nmineral.zip      GLASSJAW    02-14-97\njanitor.nfo      MOD-3       02-15-97\n(D)ownload a file or (M)ain menu?"]
+presentation = "bbs"
+status = "NODE/03  V.34  MESSAGES $count  CARRIER $integrity"
+artifacts = ["hex", "glyphs", "barcode"]
+explorer_frame = "Type a menu key, file request, or terse post."
+system_frame = "Print the actual BBS screen."
+
+[sampling]
+temperature = 0.91
+
+[rot]
+switch = ["anonymous", "document"]
+mutate = ["A caller claims MOD-3 used to be a door game. Request its old score table."]
+corrupt = ["A private message was sent by a deleted handle, then marked read in 1989."]
+fracture = ["LAST EXIT relaunches in local mode from a backup marked LAST CALL. Three handles appear under one login."]

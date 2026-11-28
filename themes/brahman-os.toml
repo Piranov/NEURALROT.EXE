@@ -1,0 +1,36 @@
+name = "BRAHMAN.OS"
+line = "INDIGO FIELD // THE INTERVAL BETWEEN TWO CREATIONS"
+explorer = "SHIVA"
+system = "VISHNU"
+signal = "COSMIC INTERVAL"
+palette = [214, 222, 62]
+background = 17
+presentation = "dialogue"
+status = "INDIGO FIELD  ECHO $hex  INTERVAL $clock"
+seed = "In a fictional dialogue, Shiva and Vishnu find a lotus casting a shadow before any light has appeared. The shadow moves when neither of them speaks."
+explorer_prompt = "Fictional Shiva asks what creation loses when a form vanishes. Remove one thing from the last line and ask what survives. Speak in an image or a short question. Stay in the invented myth."
+system_prompt = "Fictional Vishnu answers with a spare, impossible image. Use a different object from the last line. Test what endures when a name, a memory, or time disappears. Start with the image itself."
+explorer_frame = "Ask what creation loses when the image vanishes. Speak a short question."
+system_frame = "Speak a short counterexample as an impossible image. Skip explanations."
+explorer_example = ["The shadow outlives the lamp.", "Then it is no longer the lamp's shadow. Whose absence has it learned to carry?"]
+system_example = ["I remove the shore. Where does the river end?", "It ends wherever the fish forgets to turn. Removing the shore only moves the boundary into the fish."]
+mutations = ["A star appears in every reflection except its own.", "A bell rings before the first moment.", "A seed remembers a tree that has never existed.", "The universe loses one direction and gains a second silence."]
+artifacts = ["mandala", "geometry", "scope"]
+
+[sampling]
+temperature = 0.9
+top_p = 0.93
+explorer_tokens = 49
+tokens = 63
+pause = 5.0
+typing_ms = 25
+glitch_chance = 0.002
+artifact_every = 8
+
+[rot]
+pressure = 1.08
+cooldown = 1
+switch = ["anonymous", "fragments"]
+mutate = ["One of you must defend a world that forgets its maker. The other sees one animal that cannot forget.", "Choose what survives a reset: the memory of a river, or the river itself."]
+corrupt = ["The lotus was never seen directly. The memory of seeing it belongs to the shadow.", "There are two pasts. One contains the bell, one contains the sound, and both claim to precede the other."]
+fracture = ["An interval begins after time has stopped. A grain of sand crosses it, leaving two different tracks.", "A new creation opens inside a discarded reflection. It has an ocean and no distinction between before and after."]

@@ -5,6 +5,9 @@ import uuid
 from contextlib import contextmanager
 from datetime import datetime, timezone
 
+from .art import valid_spec
+from .protocol import FORMATS
+
 SESSION_ID = re.compile(r"\d{8}T\d{6}Z-[0-9a-f]{6}")
 SEGMENT_FILE = re.compile(SESSION_ID.pattern + r"\.\d{12,}\.jsonl")
 MAX_RECORD = 32768
@@ -33,11 +36,47 @@ def valid(record, session):
     palette = art.get("palette")
     if not isinstance(palette, list) or len(palette) != 3 or any(type(color) is not int or not 0 <= color <= 255 for color in palette):
         return False
+    for style in (art.get("presentation", "terminal"), record.get("format", "terminal")):
+        if not isinstance(style, str) or style not in FORMATS:
+            return False
+    if "status" in art and not isinstance(art["status"], str):
+        return False
+    if type(art.get("background", -1)) is not int or not -1 <= art.get("background", -1) <= 255:
+        return False
+    metrics = record.get("metrics", {})
+    if not isinstance(metrics, dict) or any(
+        key not in ("eval_count", "prompt_eval_count") or type(value) is not int or not 0 <= value < 2**31
+        for key, value in metrics.items()
+    ):
+        return False
+    artifact = record.get("artifact")
+    if artifact is not None and not valid_spec(artifact):
+        return False
+    if not valid_rot(record):
+        return False
     presentation = record.get("presentation")
     return presentation is None or (
         isinstance(presentation, dict) and type(presentation.get("observe")) is bool
         and type(presentation.get("typing_ms")) is int and 0 <= presentation["typing_ms"] <= 100
         and type(presentation.get("glitch_chance")) in (int, float) and 0 <= presentation["glitch_chance"] <= 0.1
+    )
+
+
+def valid_rot(record):
+    plan = record.get("rot")
+    if plan is not None:
+        if not isinstance(plan, dict) or type(plan.get("stage")) is not int or not 1 <= plan["stage"] <= 4:
+            return False
+        for key, size, limit in (("reason", 8, 160), ("memories", 2, 112)):
+            values = plan.get(key, [] if key == "memories" else None)
+            if not isinstance(values, list) or len(values) > size or any(
+                not isinstance(value, str) or len(value) > limit for value in values
+            ):
+                return False
+    state = record.get("rot_state")
+    return state is None or (
+        isinstance(state, dict) and all(type(state.get(key)) is int and 0 <= state[key] <= limit
+                                       for key, limit in (("stage", 4), ("until", 10**15), ("healthy", 24)))
     )
 
 

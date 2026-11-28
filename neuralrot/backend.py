@@ -36,6 +36,7 @@ class ModelMissing(BackendError):
 class Ollama:
     def __init__(self, settings):
         self.settings = settings
+        self.stats = {}
         self.process = None
         self.address = self.parse_endpoint(settings.endpoint) if settings.endpoint else None
         self.private = self.address is None
@@ -155,8 +156,9 @@ class Ollama:
 
     def respond(self, messages, role, labels, rejected):
         settings = self.settings
+        self.stats = {}
         tokens = min(settings.tokens, settings.explorer_tokens) if role == "explorer" else settings.tokens
-        temperature = settings.temperature
+        temperature = min(2, max(0, settings.temperature + (settings.surrealism - 0.5) * 0.6))
         if rejected and 0 < temperature < 1.65:
             temperature = min(1.65, temperature + rejected * 0.12)
         payload = {
@@ -195,6 +197,8 @@ class Ollama:
                 if fragment:
                     yield fragment
                 if frame.get("done") is True:
+                    self.stats = {key: frame[key] for key in ("eval_count", "prompt_eval_count")
+                                  if type(frame.get(key)) is int and 0 <= frame[key] < 2**31}
                     return
         raise BackendError("carrier dropped before end of turn")
 

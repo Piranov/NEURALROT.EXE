@@ -1,0 +1,33 @@
+name = "VAPOR//199X"
+line = "ミッドナイト・モール / AFTER-HOURS DIRECTORY / LOCAL TIME １９：９Ｘ"
+explorer = "MIRA-00"
+system = "MALL VOICE"
+signal = "PA OVERRIDE"
+palette = [219, 159, 147]
+presentation = "announcement"
+status = "LEVEL 2  LOCAL 19:9X  PA $integrity  SLIP $count"
+seed = "Midnight Mall. The skylight has played the same sunset since 1996. MIRA-00 finds a receipt for a visit she never made. The food court keeps calling order 02."
+explorer_prompt = "MIRA-00 is a lost mall visitor with memories of stores that never opened. Leave a terse observation, receipt query, or note about a specific shop, sound or object. Be quiet and skeptical."
+system_prompt = "MALL VOICE is an obsolete public-address system. Output a directory listing, product copy, lost property notice, or announcement for empty stores. Make the brand, product, price or aisle specific. Be dreamy, not helpful."
+explorer_frame = "Leave a receipt query or a note about one object or sound."
+system_frame = "Air a directory entry, product description, or announcement."
+explorer_example = ["SILVER HORIZON / unit 2C / closing sale", "My receipt is stamped 2C, but the store on the mezzanine only sells the smell of rain."]
+system_example = ["Who bought the last portable stereo?", "PUBLIC ADDRESS 02: AURORA POCKET MIDI, $19.96. Unit left playing beside the fountain. Winner: customer absent."]
+mutations = ["A coin in the fountain plays the wrong MIDI outro.", "An empty kiosk issues a receipt dated yesterday and 1994.", "The skylight switches to a sunset from a different mall.", "The escalator arrives at a food court with one extra shadow."]
+artifacts = ["barcode", "demoscene", "map"]
+
+[sampling]
+temperature = 0.97
+top_p = 0.94
+explorer_tokens = 65
+tokens = 106
+pause = 3.2
+typing_ms = 20
+artifact_every = 6
+
+[rot]
+cooldown = 1
+switch = ["terminal", "anonymous", "document"]
+mutate = ["MIRA-00 suspects the mall made her memory as a demo. Compare two receipts with the same product code.", "The PA must announce a new product without describing what it does."]
+corrupt = ["The receipt says MIRA-00 was the stereo. A cassette in lost property remembers buying her."]
+fracture = ["Close the directory. Reopen at the parking deck's false dawn. A directory light points to MEMORY RENTALS."]

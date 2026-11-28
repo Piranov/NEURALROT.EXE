@@ -1,6 +1,15 @@
 import re
 import unicodedata
 
+SIGNATURE = re.compile(
+    r"\b((?i:prime minister|president|governor|minister|director|commissioner|mr\.|ms\.|dr\.)[ \t]+)"
+    r"[A-Z][^\W\d_]*(?:[-'][^\W\d_]+)*(?:[ \t]+[A-Z][^\W\d_]*(?:[-'][^\W\d_]+)*){0,3}"
+)
+
+
+def seal_signatures(text):
+    return SIGNATURE.sub(r"\1[SEALED]", text)
+
 # CSI, OSC/DCS/SOS/PM/APC and short escapes. Run over the accumulated response
 # so a sequence split across network chunks is stripped before it completes.
 ESCAPES = re.compile(

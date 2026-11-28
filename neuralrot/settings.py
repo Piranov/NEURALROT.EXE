@@ -1,8 +1,12 @@
 import os
 import re
 import tomllib
-from dataclasses import dataclass, fields
+from dataclasses import dataclass, field, fields
 from pathlib import Path
+from string import Template
+
+from .art import GENERATORS
+from .protocol import FORMATS, METRICS
 
 ROOT = Path(__file__).resolve().parent.parent
 CONFIG_DIR = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "neuralrot"
@@ -36,6 +40,15 @@ class Settings:
     typing_ms: int
     glitch_chance: float
     mutation_every: int
+    rot_enabled: bool
+    rot_window: int
+    rot_cooldown: int
+    rot_sensitivity: float
+    rot_max_stage: int
+    surrealism: float
+    procedural: bool
+    artifact_every: int
+    artifact_senses: float
     segment_kib: int
     storage_mib: int
     max_segments: int
@@ -50,6 +63,9 @@ class Settings:
             "history_chars": (600, 24000), "pause": (0, 300),
             "duty_cycle": (0.01, 1), "timeout": (2, 300), "typing_ms": (0, 100),
             "glitch_chance": (0, 0.1), "mutation_every": (0, 1000),
+            "rot_window": (4, 12), "rot_cooldown": (1, 64), "rot_sensitivity": (0, 1),
+            "rot_max_stage": (1, 4), "surrealism": (0, 1), "artifact_every": (0, 1000),
+            "artifact_senses": (0, 1),
             "segment_kib": (64, 8192), "storage_mib": (1, 1024),
             "max_segments": (1, 512),
         }
@@ -84,12 +100,13 @@ def read_toml(path):
 DEFAULTS = read_toml(ROOT / "config.example.toml")
 
 
-def load_settings(path=None, **overrides):
+def load_settings(path=None, *, theme_defaults=None, **overrides):
     data = read_toml(path) if path is not None else read_toml(CONFIG) if CONFIG.is_file() else {}
     unknown = data.keys() - DEFAULTS.keys()
     if unknown:
         raise ValueError(f"unknown settings: {', '.join(sorted(unknown))}")
-    return Settings(**(DEFAULTS | data | {k: v for k, v in overrides.items() if v is not None})).validate()
+    return Settings(**(DEFAULTS | (theme_defaults or {}) | data |
+                       {k: v for k, v in overrides.items() if v is not None})).validate()
 
 
 @dataclass(frozen=True)
@@ -107,9 +124,19 @@ class Theme:
     mutations: tuple[str, ...]
     explorer_example: list[str] | None = None
     system_example: list[str] | None = None
+    presentation: str = "terminal"
+    background: int = -1
+    seal_signatures: bool = False
+    status: str = "RING/0  LINK $integrity  SECTOR $sector  TX $count"
+    artifacts: list[str] = field(default_factory=list)
+    explorer_frame: str = "Type the next command or message."
+    system_frame: str = "Print the terminal's response."
+    sampling: dict = field(default_factory=dict)
+    rot: dict = field(default_factory=dict)
 
     def snapshot(self):
-        return {key: getattr(self, key) for key in ("id", "name", "line", "explorer", "system", "signal", "palette", "seed")}
+        return {key: getattr(self, key) for key in ("id", "name", "line", "explorer", "system", "signal",
+                                                  "palette", "background", "seed", "presentation", "status")}
 
 
 def theme_paths():
@@ -127,7 +154,8 @@ def load_theme(theme_id):
     except TypeError as error:
         raise ValueError(f"{path}: {error}") from error
     limits = {"name": 24, "line": 72, "explorer": 18, "system": 18, "signal": 22,
-              "seed": 360, "explorer_prompt": 520, "system_prompt": 520}
+              "seed": 360, "explorer_prompt": 520, "system_prompt": 520,
+              "explorer_frame": 100, "system_frame": 100, "status": 95, "presentation": 24}
     for key, limit in limits.items():
         value = getattr(theme, key)
         if not isinstance(value, str) or not value.strip() or len(value) > limit:
@@ -140,8 +168,45 @@ def load_theme(theme_id):
         type(color) is not int or not 0 <= color <= 255 for color in theme.palette
     ):
         raise ValueError(f"{path}: palette requires three ANSI color indices")
+    if type(theme.background) is not int or not -1 <= theme.background <= 255:
+        raise ValueError(f"{path}: background requires an ANSI color index or -1 for the terminal default")
+    if type(theme.seal_signatures) is not bool:
+        raise ValueError(f"{path}: seal_signatures must be boolean")
     if not isinstance(theme.mutations, list) or not 1 <= len(theme.mutations) <= 32 or any(
         not isinstance(item, str) or not 1 <= len(item) <= 160 for item in theme.mutations
     ):
         raise ValueError(f"{path}: expected 1–32 mutation strings up to 160 characters")
+    status = Template(theme.status)
+    if theme.presentation not in FORMATS or not status.is_valid() or set(status.get_identifiers()) - METRICS:
+        raise ValueError(f"{path}: invalid presentation or telemetry template")
+    if not isinstance(theme.artifacts, list) or len(theme.artifacts) > len(GENERATORS) or any(
+        not isinstance(item, str) or item not in GENERATORS for item in theme.artifacts
+    ):
+        raise ValueError(f"{path}: unknown procedural artifact")
+    tuning = {"temperature", "top_p", "top_k", "repeat_penalty", "tokens", "explorer_tokens",
+              "pause", "typing_ms", "glitch_chance", "artifact_every", "artifact_senses"}
+    if not isinstance(theme.sampling, dict) or theme.sampling.keys() - tuning:
+        raise ValueError(f"{path}: unknown theme sampling setting")
+    Settings(**(DEFAULTS | theme.sampling)).validate()
+    validate_rot(theme.rot, path)
     return theme
+
+
+def validate_rot(profile, path):
+    if not isinstance(profile, dict) or profile.keys() - {"pressure", "cooldown", "switch", "mutate", "corrupt", "fracture"}:
+        raise ValueError(f"{path}: unknown ROT profile setting")
+    pressure, cooldown = profile.get("pressure", 1), profile.get("cooldown", 0)
+    if type(pressure) not in (float, int) or not 0.25 <= pressure <= 2:
+        raise ValueError(f"{path}: ROT pressure must be between 0.25 and 2")
+    if type(cooldown) is not int or not 0 <= cooldown <= 12:
+        raise ValueError(f"{path}: ROT cooldown must be between 0 and 12")
+    switches = profile.get("switch", [])
+    if not isinstance(switches, list) or len(switches) > 8 or any(
+        not isinstance(item, str) or item not in FORMATS for item in switches
+    ):
+        raise ValueError(f"{path}: invalid ROT format switch")
+    for key in ("mutate", "corrupt", "fracture"):
+        if key in profile and (not isinstance(profile[key], list) or not 1 <= len(profile[key]) <= 16 or any(
+            not isinstance(item, str) or not 1 <= len(item) <= 160 for item in profile[key]
+        )):
+            raise ValueError(f"{path}: {key} requires 1–16 events up to 160 characters")
