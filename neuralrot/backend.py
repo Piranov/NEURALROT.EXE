@@ -42,6 +42,7 @@ class Ollama:
     def __init__(self, settings):
         self.settings = settings
         self.stats = {}
+        self.output_limited = False
         self.process = None
         endpoint = settings.endpoint or (WINDOWS_ENDPOINT if WINDOWS else "")
         self.address = self.parse_endpoint(endpoint) if endpoint else None
@@ -171,6 +172,7 @@ class Ollama:
     def respond(self, messages, role, labels, rejected):
         settings = self.settings
         self.stats = {}
+        self.output_limited = False
         tokens = min(settings.tokens, settings.explorer_tokens) if role == "explorer" else settings.tokens
         temperature = min(2, max(0, settings.temperature + (settings.surrealism - 0.5) * 0.6))
         if rejected and 0 < temperature < 1.65:
@@ -213,6 +215,10 @@ class Ollama:
                 if frame.get("done") is True:
                     self.stats = {key: frame[key] for key in ("eval_count", "prompt_eval_count")
                                   if type(frame.get(key)) is int and 0 <= frame[key] < 2**31}
+                    reason = frame.get("done_reason")
+                    self.output_limited = reason == "length" or (
+                        reason is None and self.stats.get("eval_count", 0) >= tokens
+                    )
                     return
         raise BackendError("carrier dropped before end of turn")
 

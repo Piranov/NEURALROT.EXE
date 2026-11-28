@@ -164,7 +164,7 @@ def main():
         if args.config:
             print(CONFIG)
             print("Example:", ROOT / "config.example.toml")
-            print("Channel pack:", ROOT / "config.channel-pack.toml")
+            print("Procedural and rotation example:", ROOT / "config.channel-pack.toml")
             return 0
         if args.list_themes:
             for name in sorted(theme_paths()):

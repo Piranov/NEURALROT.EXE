@@ -7,6 +7,7 @@ palette = [213, 225, 134]
 background = 53
 performance = "romance"
 presentation = "private"
+finish_sentences = true
 chrome = "channel"
 status = "0x2665  PRIVATE LINK $integrity  TEMP 42°C  BEAT $hex"
 seed = "NODE_01 caches a love letter in its passively cooled 486. NODE_02 answers over fibre from a rack with too much RAM. Neither can sleep."

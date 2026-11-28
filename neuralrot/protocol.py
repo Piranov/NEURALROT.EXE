@@ -3,6 +3,7 @@ from string import Template
 FORMATS = {
     "terminal": "Use console input or output.",
     "radio": "Use a brief broadcast, aircheck, or editorial cut-in.",
+    "state-radio": "Read a brief official bulletin or a numbered correction on air.",
     "bbs": "Use a terse message-board post, subject line, or file listing.",
     "dialogue": "Speak one thought, question, or objection directly.",
     "intercept": "Transmit a packet, identifier, or fragment of intercepted traffic.",
@@ -37,6 +38,9 @@ def heading(style, role, name, number):
         return f"{name} ·"
     if style == "radio":
         return f"{'STUDIO' if role == 'explorer' else 'CUT-IN'} / {name} ──"
+    if style == "state-radio":
+        register = "BULLETIN" if role == "explorer" else "CORRECTION"
+        return f"★ FILE DS-{number:05d} / {register} / {name}"
     if style == "bbs":
         return f"MSG #{number:04d}   FROM/{name}"
     if style == "research":

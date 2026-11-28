@@ -2,9 +2,17 @@
 
 *An infinitely hallucinating terminal screensaver.*
 
-Start a session and watch two programs talk inside a fictional machine. They might discover an unread message on a dead BBS, argue about the layout of an empty school, or invent a government quota for silence. The conversation runs on your computer and saves itself as it goes.
+Watch two programs explore a dead BBS, tune in to a simulated radio receiver, or leave the terminal to a gathering of cats. Every world runs and records locally. [Browse all 21 worlds](#all-21-worlds)
 
-There are **21 channels**. The [Psychotic Channel Pack guide](docs/channel-pack/README.md) has screenshots, sample transmissions, and all ten new launch commands. Cats, Morse, equations, and the simulated radio waterfall run without Ollama.
+<table>
+  <tr>
+    <td><a href="docs/channel-pack/screenshots/radio-ministry.png"><img src="docs/channel-pack/screenshots/radio-ministry.png" width="252" alt="RADIO//MINISTRY terminal screenshot"></a><br><strong>RADIO//MINISTRY</strong></td>
+    <td><a href="docs/channel-pack/screenshots/liminal.png"><img src="docs/channel-pack/screenshots/liminal.png" width="252" alt="LIMINAL.EXE terminal screenshot"></a><br><strong>LIMINAL.EXE</strong></td>
+    <td><a href="docs/channel-pack/screenshots/spectrum-eternal.png"><img src="docs/channel-pack/screenshots/spectrum-eternal.png" width="252" alt="SPECTRUM//ETERNAL terminal screenshot"></a><br><strong>SPECTRUM//ETERNAL</strong></td>
+  </tr>
+</table>
+
+[See screenshots of all 21 worlds](#terminal-gallery)
 
 ## Platform support
 
@@ -113,26 +121,75 @@ Run the examples below from inside the checkout. On Windows, use `.\NEURALROT.ex
 
 Press **F** during a normal live session or in Observation mode to shake up the scene. For example, the station might switch to a spare receiver and pick up a new signal. The ROT ENGINE can do this automatically when replies get repetitive. **Q**, **Esc**, and **Ctrl-C** quit the normal display.
 
-<details>
-<summary>The original 11 worlds</summary>
+### All 21 worlds
 
-| Theme name | What’s on the wire |
-| --- | --- |
-| `phosphor` | A municipal fibre ring has an unexpected fifth station. |
-| `dead-bbs` | An abandoned dial-up board has one unread message. |
-| `kombinat` | A 1992 industrial mainframe accepts forms from a missing branch. |
-| `siglost` | A fading radio repeater loses packets and gains stations. |
-| `demo-rot` | A release note credits a process that is still running. |
-| `brainrot-maximum` | Municipal JPEGs, broken memes, and unlicensed Thursdays. |
-| `brahman-os` | An imagined dialogue between Shiva and Vishnu, inspired by Hindu philosophical traditions. |
-| `vapor-199x` | An empty mall advertises products and memories over the PA. |
-| `liminal` | Two field notebooks disagree about an indoor pool. |
-| `radio-ministry` | A fictional state broadcaster issues quotas, weather reports, and corrections. |
-| `paranoia-net` | Private-board users argue over entirely invented conspiracies. |
+Use the middle column after `--theme`, for example `./bin/neuralrot --theme liminal`. Worlds marked **Offline** can start without Ollama or a model download.
 
-</details>
+| World | `--theme` value | What you’ll see |
+| --- | --- | --- |
+| BRAHMAN.OS | `brahman-os` | An imagined dialogue between Shiva and Vishnu, inspired by Hindu philosophical traditions. |
+| BRAINROT//MAXIMUM | `brainrot-maximum` | Municipal JPEGs, broken memes, and unlicensed Thursdays. |
+| CW//ETERNAL | `cw-eternal` | **Offline.** Fictional Morse beacons, call signs, and long silences. |
+| DEAD BBS | `dead-bbs` | An abandoned dial-up board has one unread message. |
+| DEMO//ROT | `demo-rot` | A release note credits a process that is still running. |
+| DUNGEON//1983 | `dungeon-1983` | An autonomous adventurer explores a sunken keep, collects clues, and tries the vault latch. |
+| EQUATION//INFINITY | `equation-infinity` | **Offline.** An endless blackboard of symbolic derivations and speculative mathematics. |
+| HOT//PLUG | `hot-plug` | A shy 486 and a bold optical rack exchange private love letters. |
+| IRC WARS | `irc-wars` | Two dial-up rivals trade ridiculous boasts while ChanServ kicks them out. |
+| KOMBINAT | `kombinat` | A 1992 industrial mainframe accepts forms from a missing branch. |
+| LIMINAL.EXE | `liminal` | Two surveyors compare conflicting maps of carpeted corridors and empty pools. |
+| MEOW.EXE | `meow` | **Offline.** Multilingual meows, purrs, and blinking ASCII cats. |
+| MIDDLE MANAGEMENT FROM HELL | `management-hell` | Impossible assignments pile up as a manager keeps changing their deadlines. |
+| n00b h4ck3r | `noob-hacker` | A confident operator mistypes commands against a tiny fictional filesystem. |
+| PARANOIA.NET | `paranoia-net` | A frantic late-night feed turns faulty clocks and pigeon firmware into rival conspiracy theories. |
+| PHOSPHOR | `phosphor` | A municipal fibre ring has an unexpected fifth station. |
+| QUEST//UNHINGED | `quest-unhinged` | An underwater tax office takes edible doorbells and structural divorces seriously. |
+| RADIO//MINISTRY | `radio-ministry` | Novograd State Radio files numbered bulletins on impossible quotas, weather, and their official corrections. |
+| SIGLOST | `siglost` | A fading radio repeater loses packets and gains stations. |
+| SPECTRUM//ETERNAL | `spectrum-eternal` | **Offline.** A simulated receiver draws a live spectrum trace and scrolling waterfall. |
+| VAPOR//199X | `vapor-199x` | An empty mall advertises products and memories over the PA. |
 
-Open the [channel pack guide](docs/channel-pack/README.md) for all ten new launch commands, screenshots, sample transmissions, and setup for automatic channel changes.
+### Terminal gallery
+
+Click a screenshot to open it at full size. [Sample recordings and world settings](docs/channel-pack/README.md)
+
+<table>
+  <tr>
+    <td><a href="docs/channel-pack/screenshots/brahman-os.png"><img src="docs/channel-pack/screenshots/brahman-os.png" width="252" alt="BRAHMAN.OS terminal screenshot"></a><br><strong>BRAHMAN.OS</strong></td>
+    <td><a href="docs/channel-pack/screenshots/brainrot-maximum.png"><img src="docs/channel-pack/screenshots/brainrot-maximum.png" width="252" alt="BRAINROT//MAXIMUM terminal screenshot"></a><br><strong>BRAINROT//MAXIMUM</strong></td>
+    <td><a href="docs/channel-pack/screenshots/cw-eternal.png"><img src="docs/channel-pack/screenshots/cw-eternal.png" width="252" alt="CW//ETERNAL terminal screenshot"></a><br><strong>CW//ETERNAL</strong></td>
+  </tr>
+  <tr>
+    <td><a href="docs/channel-pack/screenshots/dead-bbs.png"><img src="docs/channel-pack/screenshots/dead-bbs.png" width="252" alt="DEAD BBS terminal screenshot"></a><br><strong>DEAD BBS</strong></td>
+    <td><a href="docs/channel-pack/screenshots/demo-rot.png"><img src="docs/channel-pack/screenshots/demo-rot.png" width="252" alt="DEMO//ROT terminal screenshot"></a><br><strong>DEMO//ROT</strong></td>
+    <td><a href="docs/channel-pack/screenshots/dungeon-1983.png"><img src="docs/channel-pack/screenshots/dungeon-1983.png" width="252" alt="DUNGEON//1983 terminal screenshot"></a><br><strong>DUNGEON//1983</strong></td>
+  </tr>
+  <tr>
+    <td><a href="docs/channel-pack/screenshots/equation-infinity.png"><img src="docs/channel-pack/screenshots/equation-infinity.png" width="252" alt="EQUATION//INFINITY terminal screenshot"></a><br><strong>EQUATION//INFINITY</strong></td>
+    <td><a href="docs/channel-pack/screenshots/hot-plug.png"><img src="docs/channel-pack/screenshots/hot-plug.png" width="252" alt="HOT//PLUG terminal screenshot"></a><br><strong>HOT//PLUG</strong></td>
+    <td><a href="docs/channel-pack/screenshots/irc-wars.png"><img src="docs/channel-pack/screenshots/irc-wars.png" width="252" alt="IRC WARS terminal screenshot"></a><br><strong>IRC WARS</strong></td>
+  </tr>
+  <tr>
+    <td><a href="docs/channel-pack/screenshots/kombinat.png"><img src="docs/channel-pack/screenshots/kombinat.png" width="252" alt="KOMBINAT terminal screenshot"></a><br><strong>KOMBINAT</strong></td>
+    <td><a href="docs/channel-pack/screenshots/liminal.png"><img src="docs/channel-pack/screenshots/liminal.png" width="252" alt="LIMINAL.EXE terminal screenshot"></a><br><strong>LIMINAL.EXE</strong></td>
+    <td><a href="docs/channel-pack/screenshots/meow.png"><img src="docs/channel-pack/screenshots/meow.png" width="252" alt="MEOW.EXE terminal screenshot"></a><br><strong>MEOW.EXE</strong></td>
+  </tr>
+  <tr>
+    <td><a href="docs/channel-pack/screenshots/management-hell.png"><img src="docs/channel-pack/screenshots/management-hell.png" width="252" alt="MIDDLE MANAGEMENT FROM HELL terminal screenshot"></a><br><strong>MIDDLE MANAGEMENT FROM HELL</strong></td>
+    <td><a href="docs/channel-pack/screenshots/noob-hacker.png"><img src="docs/channel-pack/screenshots/noob-hacker.png" width="252" alt="n00b h4ck3r terminal screenshot"></a><br><strong>n00b h4ck3r</strong></td>
+    <td><a href="docs/channel-pack/screenshots/paranoia-net.png"><img src="docs/channel-pack/screenshots/paranoia-net.png" width="252" alt="PARANOIA.NET terminal screenshot"></a><br><strong>PARANOIA.NET</strong></td>
+  </tr>
+  <tr>
+    <td><a href="docs/channel-pack/screenshots/phosphor.png"><img src="docs/channel-pack/screenshots/phosphor.png" width="252" alt="PHOSPHOR terminal screenshot"></a><br><strong>PHOSPHOR</strong></td>
+    <td><a href="docs/channel-pack/screenshots/quest-unhinged.png"><img src="docs/channel-pack/screenshots/quest-unhinged.png" width="252" alt="QUEST//UNHINGED terminal screenshot"></a><br><strong>QUEST//UNHINGED</strong></td>
+    <td><a href="docs/channel-pack/screenshots/radio-ministry.png"><img src="docs/channel-pack/screenshots/radio-ministry.png" width="252" alt="RADIO//MINISTRY terminal screenshot"></a><br><strong>RADIO//MINISTRY</strong></td>
+  </tr>
+  <tr>
+    <td><a href="docs/channel-pack/screenshots/siglost.png"><img src="docs/channel-pack/screenshots/siglost.png" width="252" alt="SIGLOST terminal screenshot"></a><br><strong>SIGLOST</strong></td>
+    <td><a href="docs/channel-pack/screenshots/spectrum-eternal.png"><img src="docs/channel-pack/screenshots/spectrum-eternal.png" width="252" alt="SPECTRUM//ETERNAL terminal screenshot"></a><br><strong>SPECTRUM//ETERNAL</strong></td>
+    <td><a href="docs/channel-pack/screenshots/vapor-199x.png"><img src="docs/channel-pack/screenshots/vapor-199x.png" width="252" alt="VAPOR//199X terminal screenshot"></a><br><strong>VAPOR//199X</strong></td>
+  </tr>
+</table>
 
 ## 3. Speed up a live session
 
@@ -142,7 +199,7 @@ Start with the [fast preset](config.fast.toml) and your current model.
 ./bin/neuralrot --theme brainrot-maximum --settings ./config.fast.toml
 ```
 
-The preset shows text as it arrives and shortens the gaps between replies. Normally, the CPU rests between turns. Two seconds of generation at the default duty cycle can leave a three-second gap before the next entity starts.
+The preset skips the simulated typing delay and uses a 0.2-second pause with an 85% generation duty cycle. Some worlds use longer pauses for atmosphere. The preset overrides those pauses.
 
 If the replies themselves still take too long, try the smaller Qwen2.5 0.5B model. Run the first line once to download it.
 

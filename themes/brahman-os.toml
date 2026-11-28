@@ -6,6 +6,7 @@ signal = "COSMIC INTERVAL"
 palette = [214, 222, 62]
 background = 17
 presentation = "dialogue"
+finish_sentences = true
 status = "INDIGO FIELD  ECHO $hex  INTERVAL $clock"
 seed = "In a fictional dialogue, Shiva and Vishnu find a lotus casting a shadow before any light has appeared. The shadow moves when neither of them speaks."
 explorer_prompt = "Fictional Shiva asks what creation loses when a form vanishes. Remove one thing from the last line and ask what survives. Speak in an image or a short question. Stay in the invented myth."

@@ -267,6 +267,8 @@ class Terminal:
         self.dirty = True
 
     def channel_status(self, label, status):
+        if self.style == "state-radio":
+            return "★ ON AIR" if status == "RX" else "★ AWAITING AUTHORIZATION"
         if self.style == "radio":
             return "● ON AIR" if status == "RX" else "◉ CONTINUITY"
         if self.style in ("anonymous", "fragments"):
@@ -342,7 +344,7 @@ class Terminal:
         art = self.art
         gutter = 2 if width >= 28 else 0
         rail = width - 1
-        separator = {"radio": "━", "fragments": "▓", "dialogue": "·", "research": "┄",
+        separator = {"radio": "━", "state-radio": "━", "fragments": "▓", "dialogue": "·", "research": "┄",
                      "announcement": "─", "document": "▒"}.get(self.style, "═")
         top = (f"╡ {inline(art['name'])} ╞" if self.chrome == "channel"
                else f"╡ NEURALROT.EXE ╞{separator * 3}╡ {inline(art['name'])} ╞")

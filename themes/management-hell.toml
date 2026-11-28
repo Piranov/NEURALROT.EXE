@@ -7,6 +7,7 @@ palette = [250, 255, 160]
 background = 234
 performance = "ledger"
 presentation = "office"
+finish_sentences = true
 chrome = "channel"
 status = "NINEFOLD KPI 317%  OVERDUE  unread $count  USER EMP-819"
 seed = "An internal thread at Ninefold Systems. The 400-page report reached the manager an hour before it was assigned."

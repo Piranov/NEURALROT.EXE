@@ -19,13 +19,19 @@ from neuralrot.backend import Ollama
 from neuralrot.display import clip, wrap
 from neuralrot.engine import Dialogue, degenerate
 from neuralrot.settings import ROOT, load_settings, load_theme
-from neuralrot.text import clean
+from neuralrot.text import clean, complete_sentences
 from neuralrot.transcript import Archive, new_id
 
 CLI = ROOT / "bin/neuralrot"
 
 
 class CoreTests(unittest.TestCase):
+    def test_sentence_boundaries_allow_prices_abbreviations_and_closing_quotes(self):
+        self.assertEqual(complete_sentences("Next: Dr. Echo at 9 a.m. in aisle three"), "")
+        self.assertEqual(complete_sentences('The sign reads "Only $19.96!" The sign also'),
+                         'The sign reads "Only $19.96!"')
+        self.assertEqual(complete_sentences("One last chord. Only $19.", streaming=True), "One last chord.")
+
     def test_sanitizes_split_ansi_and_control_families(self):
         self.assertEqual(clean("A\x1b["), "A")
         self.assertEqual(clean("A\x1b[31mB\x1b]2;TITLE\x07C\x1bPpayload\x1b\\D"
@@ -147,6 +153,10 @@ class FixtureHandler(BaseHTTPRequestHandler):
         if item is None:
             self.send_error(503)
             return
+        if isinstance(item, tuple):
+            item, metrics = item
+        else:
+            metrics = {}
         self.send_response(200)
         self.end_headers()
         try:
@@ -155,7 +165,8 @@ class FixtureHandler(BaseHTTPRequestHandler):
                 self.wfile.write(json.dumps(event | {"done": False}).encode() + b"\n")
                 self.wfile.flush()
                 time.sleep(0.02)
-            self.wfile.write(b'{"done":true,"prompt_eval_count":42,"eval_count":9}\n')
+            done = {"done": True, "prompt_eval_count": 42, "eval_count": 9} | metrics
+            self.wfile.write(json.dumps(done).encode() + b"\n")
         except (BrokenPipeError, ConnectionResetError):
             pass
 
@@ -220,6 +231,52 @@ class IntegrationTests(unittest.TestCase):
         self.assertIn("LICENSED TUESDAY", records[1]["input"])
         self.assertNotIn("guidelines", records[1]["input"])
         self.assertNotIn("Plate on this channel", run.stdout)
+
+    def test_vapor_retries_cutoff_and_only_shares_complete_sentences(self):
+        self.server.responses.extend([
+            (["Someone left a receipt next to the"], {"done_reason": "length"}),
+            (["The PA plays one last chord.", " A second chord begins before"], {"eval_count": 65}),
+            (["LOST PROPERTY / rehearsal cassette"], {"done_reason": "stop", "eval_count": 106}),
+        ])
+        run = self.cli("--theme", "vapor-199x", "--headless", "--turns", "2")
+        records = [json.loads(line) for line in next(self.directory.glob("*.jsonl")).read_text().splitlines()]
+        self.assertEqual(records[0]["text"], "The PA plays one last chord.")
+        self.assertEqual(records[0]["diagnostics"], {"truncated sentence": 1, "trimmed cutoff": 1})
+        self.assertIn("The PA plays one last chord.", self.server.payloads[-1]["messages"][-1]["content"])
+        self.assertNotIn("A second chord", records[1]["input"])
+        self.assertNotIn("A second chord", run.stdout)
+        self.assertEqual(records[1]["text"], "LOST PROPERTY / rehearsal cassette")
+
+    def test_liminal_trims_cutoff_but_keeps_a_finished_floor_plan(self):
+        self.server.responses.extend([
+            (["C-4: The carpet ends at a pool. Under the diving board"], {"done_reason": "length"}),
+            (["[C-4]---[POOL]\n  |\n[LOCKERS]"], {"done_reason": "stop"}),
+        ])
+        self.cli("--theme", "liminal", "--headless", "--turns", "2")
+        records = [json.loads(line) for line in next(self.directory.glob("*.jsonl")).read_text().splitlines()]
+        self.assertEqual(records[0]["text"], "C-4: The carpet ends at a pool.")
+        self.assertNotIn("Under the diving board", records[1]["input"])
+        self.assertEqual(records[1]["text"], "[C-4]---[POOL]\n  |\n[LOCKERS]")
+
+    def test_radio_ministry_keeps_numbered_headings_in_replay(self):
+        self.server.responses.extend([["Form 17. Every silo must store one extra hour of rain."],
+                                      ["Directive 42. Rain may only be tallied in half hours."]])
+        live = self.cli("--theme", "radio-ministry", "--headless", "--turns", "2")
+        replay = self.cli("--replay", "latest", "--headless", "--speed", "100")
+        for run in (live, replay):
+            self.assertIn("★ FILE DS-00001 / BULLETIN / ANNOUNCER-8", run.stdout)
+            self.assertIn("★ FILE DS-00002 / CORRECTION / COPY DESK", run.stdout)
+
+    def test_dungeon_protects_narration_and_preserves_commands(self):
+        self.server.responses.extend([
+            (["GO NORTH"], {"done_reason": "length"}),
+            (["The stones smell of rain. Inside the recess"], {"done_reason": "length"}),
+        ])
+        self.cli("--theme", "dungeon-1983", "--headless", "--turns", "2")
+        move, scene = [json.loads(line) for line in next(self.directory.glob("*.jsonl")).read_text().splitlines()]
+        self.assertEqual(move["text"], "GO NORTH")
+        self.assertNotEqual(move["world"]["room"], "gate")
+        self.assertTrue(scene["text"].endswith("The stones smell of rain."))
 
     def test_terminal_resize_and_interrupt_restores_tty(self):
         master, slave = pty.openpty()

@@ -170,6 +170,7 @@ class Theme:
     presentation: str = "terminal"
     background: int = -1
     seal_signatures: bool = False
+    finish_sentences: bool | list[str] = False
     status: str = "RING/0  LINK $integrity  SECTOR $sector  TX $count"
     artifacts: list[str] = field(default_factory=list)
     explorer_frame: str = "Type the next command or message."
@@ -184,6 +185,11 @@ class Theme:
     @property
     def backend_policy(self):
         return PERFORMANCES[self.performance]
+
+    def protects_sentences(self, role):
+        if isinstance(self.finish_sentences, list):
+            return role in self.finish_sentences
+        return self.finish_sentences
 
     def snapshot(self):
         return {key: getattr(self, key) for key in ("id", "name", "line", "explorer", "system", "signal",
@@ -231,6 +237,12 @@ def load_theme(theme_id):
         raise ValueError(f"{path}: background requires an ANSI color index or -1 for the terminal default")
     if type(theme.seal_signatures) is not bool:
         raise ValueError(f"{path}: seal_signatures must be boolean")
+    finish = theme.finish_sentences
+    if type(finish) is not bool and (
+        not isinstance(finish, list) or not 1 <= len(finish) <= 2
+        or any(role not in ("explorer", "system") for role in finish)
+    ):
+        raise ValueError(f"{path}: finish_sentences must be boolean or a list of roles")
     if not isinstance(theme.mutations, list) or not int(theme.backend_policy == "required") <= len(theme.mutations) <= 32 or any(
         not isinstance(item, str) or not 1 <= len(item) <= 160 for item in theme.mutations
     ):

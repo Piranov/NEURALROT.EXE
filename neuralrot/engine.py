@@ -12,7 +12,7 @@ from .backend import BackendError, MAX_REPLY, ModelMissing
 from .protocol import FORMATS
 from .rot import RotEngine
 from .settings import WINDOWS
-from .text import clean, seal_signatures
+from .text import clean, complete_sentences, seal_signatures
 from .worlds import make_world
 
 ROLES = ("explorer", "system")
@@ -191,7 +191,7 @@ class Dialogue:
         self.last_cue = record.get("cue", "") or self.last_cue
 
 
-def generation(backend, messages, role, labels, rejected, seal, instructions):
+def generation(backend, messages, role, labels, rejected, seal, instructions, *, finish_sentences=False):
     """One producer per turn. A bounded mailbox applies backpressure."""
     inbox = queue.Queue(maxsize=32)
     stopped = threading.Event()
@@ -210,6 +210,7 @@ def generation(backend, messages, role, labels, rejected, seal, instructions):
             backend.ready()
             raw = ""
             value = ""
+            visible = ""
             with closing(backend.respond(messages, role, labels, rejected)) as stream:
                 for fragment in stream:
                     raw += fragment[: MAX_REPLY - len(raw)]
@@ -219,11 +220,23 @@ def generation(backend, messages, role, labels, rejected, seal, instructions):
                         return
                     if seal:
                         value = seal_signatures(value)
-                    if not post(("text", value)):
-                        return
+                    ready = complete_sentences(value, streaming=True) if finish_sentences else value
+                    if ready != visible:
+                        if not post(("text", ready)):
+                            return
+                        visible = ready
                     if len(raw) >= MAX_REPLY:
                         break
-            post(("done", value.strip()))
+            value = value.strip()
+            if finish_sentences and (len(raw) >= MAX_REPLY or backend.output_limited):
+                complete = complete_sentences(value)
+                if not complete:
+                    post(("rejected", "truncated sentence"))
+                    return
+                if complete != value:
+                    post(("trimmed", complete))
+                    return
+            post(("done", value))
         except ModelMissing as error:
             post(("missing", str(error)))
         except (BackendError, OSError) as error:
@@ -280,7 +293,8 @@ def live(backend, dialogue, archive, view, session, turns, deadline=float("inf")
         view.begin(role, label, cue, scene)
         backend.start()
         inbox, stopped, worker = generation(backend, messages, role, (peer, label), rejected,
-                                            theme.seal_signatures, instructions)
+                                            theme.seal_signatures, instructions,
+                                            finish_sentences=style != "fragments" and theme.protects_sentences(role))
         try:
             event = "text"
             while True:
@@ -315,6 +329,8 @@ def live(backend, dialogue, archive, view, session, turns, deadline=float("inf")
             view.wait(max(0, min(delay, deadline - time.monotonic())))
             continue
         failures = 0
+        if event == "trimmed":
+            diagnostics["trimmed cutoff"] += 1
         fresh_scene = incident and incident["stage"] >= 3
         repeat_commands = dialogue.world and theme.performance in ("adventure", "shell") and role == "explorer"
         issue = value if event == "rejected" else degenerate(

@@ -6,6 +6,7 @@ signal = "CLERICAL INCIDENT"
 palette = [205, 228, 51]
 performance = "adventure"
 presentation = "adventure"
+finish_sentences = ["system"]
 chrome = "channel"
 status = "CLAIM $hex  REALITY $reality  INVENTORY FORMAT INVALID"
 seed = "Underwater Tax Office. The doorbell is edible. The ceiling has retained a solicitor. An exit leads north to a dead satellite."

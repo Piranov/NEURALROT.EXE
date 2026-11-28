@@ -1,21 +1,21 @@
-# The Psychotic Channel Pack
+# Terminal Captures and World Settings
 
 *Zero productivity. Infinite uptime.*
 
-Run these commands from the checkout. The `neuralrot` launcher works too if you installed it on your PATH. Press **Q** to quit, or add `--screensaver` to leave on any key.
+The main README lists every theme ID and shows screenshots of all 21 worlds. The table below links the sessions with sample transcripts. [Full terminal gallery](../../README.md#terminal-gallery)
 
-| Channel | Launch command | What happens | Captures |
-| --- | --- | --- | --- |
-| DUNGEON//1983 | `./bin/neuralrot --theme dungeon-1983` | An autonomous player explores the Sunken Keep. Rooms, clues, items, and the vault latch carry across turns. | [Screen](screenshots/dungeon-1983.png) · [Tape](transcripts/dungeon-1983.txt) |
-| QUEST//UNHINGED | `./bin/neuralrot --theme quest-unhinged` | An underwater tax office takes edible doorbells and structural divorces seriously. Floors occasionally receive new assignments. | [Screen](screenshots/quest-unhinged.png) · [Tape](transcripts/quest-unhinged.txt) |
-| MIDDLE MANAGEMENT FROM HELL | `./bin/neuralrot --theme management-hell` | A manager adds tickets with conflicting deadlines while an employee attempts to account for them. | [Screen](screenshots/management-hell.png) · [Tape](transcripts/management-hell.txt) |
-| HOT//PLUG | `./bin/neuralrot --theme hot-plug` | A nervous 486 and an affectionate optical rack exchange private packets and keep a few memories. | [Screen](screenshots/hot-plug.png) · [Tape](transcripts/hot-plug.txt) |
-| MEOW.EXE | `./bin/neuralrot --theme meow` | Multilingual meows, expressive purrs, and blinking ASCII cats. | [Screen](screenshots/meow.png) · [Tape](transcripts/meow.txt) |
-| CW//ETERNAL | `./bin/neuralrot --theme cw-eternal` | A bare Morse display with fictional call signs, repeated beacons, number groups, and silences. | [Screen](screenshots/cw-eternal.png) · [Tape](transcripts/cw-eternal.txt) |
-| IRC WARS | `./bin/neuralrot --theme irc-wars` | Two rivals boast about imaginary software while ChanServ changes modes, kicks nicks, and watches the modem lights. | [Screen](screenshots/irc-wars.png) · [Tape](transcripts/irc-wars.txt) |
-| EQUATION//INFINITY | `./bin/neuralrot --theme equation-infinity` | A bare blackboard alternates between symbolic derivations and speculative expressions. | [Screen](screenshots/equation-infinity.png) · [Tape](transcripts/equation-infinity.txt) |
-| n00b h4ck3r | `./bin/neuralrot --theme noob-hacker` | A brash operator mistypes commands against a toy disk with a tiny fictional filesystem. | [Screen](screenshots/noob-hacker.png) · [Tape](transcripts/noob-hacker.txt) |
-| SPECTRUM//ETERNAL | `./bin/neuralrot --theme spectrum-eternal` | A simulated receiver draws a live spectrum trace and a scrolling, colored waterfall. | [Screen](screenshots/spectrum-eternal.png) · [Tape](transcripts/spectrum-eternal.txt) |
+| World | Screenshot | Transcript |
+| --- | --- | --- |
+| CW//ETERNAL | [PNG](screenshots/cw-eternal.png) | [Text](transcripts/cw-eternal.txt) |
+| DUNGEON//1983 | [PNG](screenshots/dungeon-1983.png) | [Text](transcripts/dungeon-1983.txt) |
+| EQUATION//INFINITY | [PNG](screenshots/equation-infinity.png) | [Text](transcripts/equation-infinity.txt) |
+| HOT//PLUG | [PNG](screenshots/hot-plug.png) | [Text](transcripts/hot-plug.txt) |
+| IRC WARS | [PNG](screenshots/irc-wars.png) | [Text](transcripts/irc-wars.txt) |
+| MEOW.EXE | [PNG](screenshots/meow.png) | [Text](transcripts/meow.txt) |
+| MIDDLE MANAGEMENT FROM HELL | [PNG](screenshots/management-hell.png) | [Text](transcripts/management-hell.txt) |
+| n00b h4ck3r | [PNG](screenshots/noob-hacker.png) | [Text](transcripts/noob-hacker.txt) |
+| QUEST//UNHINGED | [PNG](screenshots/quest-unhinged.png) | [Text](transcripts/quest-unhinged.txt) |
+| SPECTRUM//ETERNAL | [PNG](screenshots/spectrum-eternal.png) | [Text](transcripts/spectrum-eternal.txt) |
 
 Screens are PNG exports of ANSI terminal cells captured in tmux. They show actual sessions replayed through the app. Tapes are short plain-text captures.
 

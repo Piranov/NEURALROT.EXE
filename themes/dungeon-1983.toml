@@ -6,6 +6,7 @@ signal = "WORLD EVENT"
 palette = [214, 229, 136]
 performance = "adventure"
 presentation = "adventure"
+finish_sentences = ["system"]
 chrome = "channel"
 status = "ADVENTURE TAPE A  MOVE $count  SECTOR $sector"
 seed = "Gate of the Sunken Keep. A rusted bell marks the entrance. A passage leads north."

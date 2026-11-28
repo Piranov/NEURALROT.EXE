@@ -1,4 +1,4 @@
-# Optional settings for the Psychotic Channel Pack.
+# Optional settings for procedural worlds and automatic rotation.
 # Select this file with --settings, or copy individual settings into your user config.
 model_assist = false       # Cats and Morse only. Procedural by default.
 rotation_seconds = 0.0     # Set a positive dwell time, or use --rotate SECONDS.

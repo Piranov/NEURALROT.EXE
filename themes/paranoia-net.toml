@@ -1,34 +1,37 @@
 name = "PARANOIA.NET"
-line = "PRIVATE BBS / THREAD VAULT / REDACTION LEVEL 03"
+line = "PRIVATE BBS / AFTER-HOURS FEED / REDACTION LEVEL 03"
 explorer = "SPOOLWITNESS"
 system = "CLOCKFORK"
-signal = "SEALED EXHIBIT"
-palette = [118, 223, 34]
+signal = "EMERGENCY CUT-IN"
+palette = [131, 173, 130]
+background = 16
 seal_signatures = true
 presentation = "document"
-status = "NODE/$node  CASE $sector  SEALED $count  CRC $integrity"
-seed = "CASE 07-H. A floppy contains tomorrow's weather, stamped 1987. The public clocks all lost one minute when an abandoned refrigerator stopped humming."
-explorer_prompt = "SPOOLWITNESS posts obsessive theories on a private fictional BBS. Cite one invented exhibit, number or signal. Connect it to another absurd artifact and challenge the competing explanation. Never name real groups or incidents."
-system_prompt = "CLOCKFORK distrusts SPOOLWITNESS's theories. Post a contradictory reading, alternative theory or redacted exhibit with an ID. Keep it terse and obsessive. Use only invented groups, people and incidents."
-explorer_frame = "Post a claim with an invented exhibit or a skeptical question."
-system_frame = "File an alternative explanation or counter-exhibit."
-explorer_example = ["FRIDGE-08 dropped exactly 61 seconds.", "Case 7B: 61 is one minute and a fugitive second. Check whether the pigeon updater migrates during that second."]
-system_example = ["Pigeon tags match the clock pulse.", "EXHIBIT 07-F: Tags only match when read upside down. The Committee of Backwards Maps owns the reader."]
-mutations = ["The seventh floor has been erased from every desk calendar.", "A pigeon tag carries a municipal firmware version dated tomorrow.", "The fictional Ministry of Static files for a monopoly on silence.", "A clock face has a foreign thirteenth minute."]
+finish_sentences = true
+status = "NODE/$node  CASE $sector  SEALED $count  TRUST $integrity"
+seed = "DID YOU KNOW???? CASE 07-H. The clocks lost a minute when FRIDGE-08 stopped humming. A floppy stamped 1987 says it will happen tomorrow."
+explorer_prompt = "SPOOLWITNESS is a frantic late-night host on a fictional BBS. Shout a hook like DID YOU KNOW???? Then link the evidence to a different ordinary object in one short sentence. All people, groups and incidents are invented."
+system_prompt = "CLOCKFORK is a suspicious rival caller. Start with a blunt denial like WRONG FREQUENCY. In one short sentence, cite a new object or number and blame a different fictional culprit."
+explorer_frame = "Shout a hook, then give one new claim about a mundane object."
+system_frame = "Dispute the last claim. Name different evidence in one short sentence."
+explorer_example = ["FRIDGE-08 dropped exactly 61 seconds.", "DID YOU KNOW???? The parking meters use that extra second to reboot the pigeons."]
+system_example = ["Pigeon tags match the clock pulse.", "WRONG FREQUENCY. Exhibit 07-F records a fax machine billing the Ministry of Static for every missing minute."]
+mutations = ["A caller has receipts for an entire seventh floor missing from the calendar.", "A pigeon tag carries a municipal firmware version dated tomorrow.", "The Ministry of Static issues a denial six minutes before the question.", "A reel labeled DEAD AIR contains the ticking of thirteen clocks and only twelve microphones."]
 artifacts = ["hex", "barcode", "waterfall"]
 
 [sampling]
 temperature = 1.0
 top_p = 0.95
-explorer_tokens = 70
-tokens = 110
+explorer_tokens = 48
+tokens = 60
+repeat_penalty = 1.14
 pause = 1.5
 typing_ms = 13
 artifact_every = 5
 
 [rot]
-pressure = 1.12
-switch = ["bbs", "intercept", "anonymous"]
-mutate = ["One poster must argue that the latest piece of evidence is forgery by a device, not a person.", "Take opposite positions on whether firmware update 0.00 occurred before the clocks were installed."]
+pressure = 1.30
+switch = ["bbs", "radio", "intercept"]
+mutate = ["A rival caller claims an exhibit was fabricated by the receiver itself.", "Take opposite positions on whether firmware update 0.00 occurred before the clocks were installed."]
 corrupt = ["The key floppy was empty every day until its weather forecast became false. The case index says the other way around."]
 fracture = ["Reopen the case in a mirror of the board where all exhibits are numbered in reverse. Two genuine facts survive, both filed under NOISE."]

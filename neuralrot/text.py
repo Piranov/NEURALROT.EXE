@@ -1,6 +1,22 @@
 import re
 import unicodedata
 
+SENTENCE_END = re.compile(r"""([.!?。！？…]+)["'”’)*\]]*(?=\s|$)""")
+ABBREVIATION = re.compile(r"(?i)\b(?:mr|mrs|ms|dr|st|no|vs|(?:[a-z]\.)+[a-z])\.$")
+
+
+def complete_sentences(value, *, streaming=False):
+    """Keep the prefix with a plausible sentence ending."""
+    end = 0
+    for match in SENTENCE_END.finditer(value):
+        if streaming and match.end() == len(value):
+            break
+        if match[1] == "." and ABBREVIATION.search(value, 0, match.end(1)):
+            continue
+        end = match.end()
+    return value[:end]
+
+
 SIGNATURE = re.compile(
     r"\b((?i:prime minister|president|governor|minister|director|commissioner|mr\.|ms\.|dr\.)[ \t]+)"
     r"[A-Z][^\W\d_]*(?:[-'][^\W\d_]+)*(?:[ \t]+[A-Z][^\W\d_]*(?:[-'][^\W\d_]+)*){0,3}"
