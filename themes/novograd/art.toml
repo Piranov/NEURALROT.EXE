@@ -1,0 +1,266 @@
+# Terminal artwork. The 'ink' overrides are keyed by visible characters.
+# Lines retain their leading spaces. Unicode characters below have ASCII fallbacks.
+[ascii]
+"★" = "*"
+"✦" = "+"
+"‹" = "<"
+"›" = ">"
+"╭" = "+"
+"╮" = "+"
+"╰" = "+"
+"╯" = "+"
+"─" = "-"
+"│" = "|"
+"┃" = "|"
+"═" = "="
+"░" = "."
+"▒" = ":"
+"█" = "#"
+"▪" = "."
+"▲" = "^"
+"≈" = "~"
+"Н" = "N"
+"О" = "O"
+"В" = "V"
+"Г" = "G"
+"Р" = "R"
+"А" = "A"
+"Д" = "D"
+"´" = "'"
+"·" = "'"
+"┘" = "+"
+"└" = "+"
+"╥" = "+"
+"┴" = "+"
+"╔" = "+"
+"╗" = "+"
+"╚" = "+"
+"╝" = "+"
+"┌" = "+"
+"┬" = "+"
+"¯" = "-"
+
+[art.emblem-compact]
+color = "cream"
+ink = { "★" = "red", "‹" = "gold", "›" = "gold", "░" = "steel", "=" = "red" }
+rows = '''
+       ★
+  ‹‹ (░┃░) ››
+ ‹‹ (░┃█┃░) ››
+   =НОВОГРАД=
+'''
+
+[art.emblem-medium]
+color = "cream"
+ink = { "★" = "red", "‹" = "gold", "›" = "gold", "░" = "steel", "≈" = "steel", "✦" = "gold", "═" = "red", "/" = "gold", "\\" = "gold" }
+rows = '''
+              ★
+     ‹‹    .─────.    ››
+    ‹‹‹   ╭´✦░┃░✦░·╮   ›››
+   ‹‹‹   (░░╭┃█┃╮░░░)   ›››
+   ‹‹‹   (░╭┘┃█┃└╮░░)   ›››
+    ‹‹‹   ╰─╥╥╥╥╥─╯   ›››
+     \‹‹    ≈≈≈≈≈    ››/
+       ═══ НОВОГРАД ═══
+          \\////\\\\
+'''
+
+[art.emblem-large]
+color = "cream"
+ink = { "★" = "red", "‹" = "gold", "›" = "gold", "░" = "steel", "≈" = "steel", "✦" = "gold", "═" = "red", "/" = "gold", "\\" = "gold", "╔" = "red", "╗" = "red", "╚" = "red", "╝" = "red" }
+rows = '''
+                   /\
+               ___/★★\___
+               \★★★★★★★★/
+                /★★/\★★\
+         ‹‹        ★        ››
+      ‹‹‹     .─────────.     ›››
+     ‹‹‹    ╭´░✦░░░┃░░░✦░·╮    ›››
+    ‹‹‹    (░░░░░╭┃█┃╮░░░░░)    ›››
+    ‹‹‹    (░░✦░╭┘┃█┃└╮░✦░░)    ›››
+    ‹‹‹    (░░╭─┘ ┃█┃ └─╮░░)    ›››
+     ‹‹‹    (░┴─╥╥╥╥╥╥╥─┴░)    ›››
+      \‹‹     ╰──≈≈≈≈≈──╯     ››/
+        \‹‹   ╔═════════╗   ››/
+            ══║НОВОГРАД ║══
+              ╚═════════╝
+                \\////\\
+'''
+
+[art.tower]
+color = "gold"
+rows = '''
+     ))) ▲ (((        DOMESTIC SERVICE
+         / \          LF NETWORK
+        /_X_\         MAIN MAST
+       /__X__\
+'''
+
+[art.factory]
+color = "amber"
+rows = '''
+   ░░    ░░░
+   ││     ││   ││
+  _││__/\_││___││__
+ |::::::::::::::::::|
+ |__|__|__|__|__|___|
+'''
+
+[art.chimneys]
+color = "olive"
+rows = '''
+   ░░░░░       ░░░░░
+     ░░░░        ░░░
+     |  |        |  |
+ ____|  |________|  |____
+'''
+
+[art.panelki]
+color = "olive"
+rows = '''
+   |¯¯¯¯¯|   |¯¯¯¯¯¯¯|
+   |▪ ▪ ▪|   |▪ ▪ ▪ ▪|
+   |▪ ▪ ▪|___|▪ ▪ ▪ ▪|
+ __|▪ ▪ ▪|___|▪ ▪ ▪ ▪|__
+'''
+
+[art.monument]
+color = "cream"
+rows = '''
+        ★
+       /|\
+      /_|_\
+        |
+       [ ]
+     __[ ]__
+   _|_______|_
+'''
+
+[art.flag]
+color = "red"
+rows = '''
+    ┌═════════╗
+    │ ★       ╚══╗
+    │            ║
+    │════════════╝
+    │
+'''
+
+[art.pylon]
+color = "steel"
+rows = '''
+          /\
+    _____/__\_____
+        /_XX_\
+   ____/______\____
+      / X    X \
+'''
+
+[art.antenna]
+color = "steel"
+rows = '''
+      ))              ((
+   ---+---+---┬---+---+---
+      │   │   │   │   │
+              │
+'''
+
+[art.receiver]
+color = "cream"
+rows = '''
+         __________/
+  +-------------------+
+  |(((((   DOMESTIC o  |
+  |(((((  [====]   O  |
+  +-------------------+
+'''
+
+[art.vu]
+color = "olive"
+animate = "vu"
+rows = '''
+  +------ MODULATION ------+
+  | -20 -10 -5  0  +3  +6  |
+  +------------------------+
+'''
+
+[art.scope]
+color = "olive"
+animate = "scope"
+rows = '''
+  +------ CARRIER TRACE ------+
+  |                           |
+  +---------------------------+
+'''
+
+[art.stamp]
+color = "red"
+rows = '''
+  +------------------+
+  |  ★ REGISTERED ★  |
+  |  DOMESTIC FILES  |
+  +------------------+
+'''
+
+[art.seal]
+color = "gold"
+rows = '''
+    .-----------.
+   (  ★  N V G  )
+   (   AUTHORITY )
+    '-----------'
+'''
+
+[art.tram]
+color = "gold"
+rows = '''
+      __/\____
+   __/_______/\__
+  |  ▪ ▪  [07]   |
+  |_O_________O__|
+  =================
+'''
+
+[art.defense]
+color = "amber"
+rows = '''
+       /\
+      /▲ \
+     /____\
+  CIVIL DEFENSE
+  DOMESTIC SERVICE
+'''
+
+[art.chart]
+color = "olive"
+rows = '''
+   │           ██
+   │       ▒▒  ██
+   │   ░░  ▒▒  ██
+   └─────────────
+       PLAN  ACT
+'''
+
+[art.warning]
+color = "amber"
+rows = '''
+       /\
+      /!!\
+     /_!!_\
+  STATE WARNING
+'''
+
+[art.banner]
+color = "red"
+rows = '''
+    ★ ═══ STATE BROADCASTING ═══ ★
+'''
+
+[art.testcard]
+color = "cream"
+animate = "bars"
+rows = '''
+  +-------- INTERVAL --------+
+  |       RADIO NOVOGRAD     |
+  +--------------------------+
+'''

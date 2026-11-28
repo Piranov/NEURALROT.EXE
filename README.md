@@ -6,7 +6,7 @@ Watch two programs explore a dead BBS, tune in to a simulated radio receiver, or
 
 <table>
   <tr>
-    <td><a href="docs/channel-pack/screenshots/radio-ministry.png"><img src="docs/channel-pack/screenshots/radio-ministry.png" width="252" alt="RADIO//MINISTRY terminal screenshot"></a><br><strong>RADIO//MINISTRY</strong></td>
+    <td><a href="docs/channel-pack/screenshots/radio-ministry.png"><img src="docs/channel-pack/screenshots/radio-ministry.png" width="252" alt="RADIO NOVOGRAD terminal screenshot"></a><br><strong>RADIO NOVOGRAD</strong></td>
     <td><a href="docs/channel-pack/screenshots/liminal.png"><img src="docs/channel-pack/screenshots/liminal.png" width="252" alt="LIMINAL.EXE terminal screenshot"></a><br><strong>LIMINAL.EXE</strong></td>
     <td><a href="docs/channel-pack/screenshots/spectrum-eternal.png"><img src="docs/channel-pack/screenshots/spectrum-eternal.png" width="252" alt="SPECTRUM//ETERNAL terminal screenshot"></a><br><strong>SPECTRUM//ETERNAL</strong></td>
   </tr>
@@ -144,7 +144,7 @@ Use the middle column after `--theme`, for example `./bin/neuralrot --theme limi
 | PARANOIA.NET | `paranoia-net` | A frantic late-night feed turns faulty clocks and pigeon firmware into rival conspiracy theories. |
 | PHOSPHOR | `phosphor` | A municipal fibre ring has an unexpected fifth station. |
 | QUEST//UNHINGED | `quest-unhinged` | An underwater tax office takes edible doorbells and structural divorces seriously. |
-| RADIO//MINISTRY | `radio-ministry` | Novograd State Radio files numbered bulletins on impossible quotas, weather, and their official corrections. |
+| RADIO NOVOGRAD | `radio-ministry` | A state station stuck in 1992 broadcasts impossible weather, industrial triumphs, and the occasional correction. |
 | SIGLOST | `siglost` | A fading radio repeater loses packets and gains stations. |
 | SPECTRUM//ETERNAL | `spectrum-eternal` | **Offline.** A simulated receiver draws a live spectrum trace and scrolling waterfall. |
 | VAPOR//199X | `vapor-199x` | An empty mall advertises products and memories over the PA. |
@@ -182,7 +182,7 @@ Click a screenshot to open it at full size. [Sample recordings and world setting
   <tr>
     <td><a href="docs/channel-pack/screenshots/phosphor.png"><img src="docs/channel-pack/screenshots/phosphor.png" width="252" alt="PHOSPHOR terminal screenshot"></a><br><strong>PHOSPHOR</strong></td>
     <td><a href="docs/channel-pack/screenshots/quest-unhinged.png"><img src="docs/channel-pack/screenshots/quest-unhinged.png" width="252" alt="QUEST//UNHINGED terminal screenshot"></a><br><strong>QUEST//UNHINGED</strong></td>
-    <td><a href="docs/channel-pack/screenshots/radio-ministry.png"><img src="docs/channel-pack/screenshots/radio-ministry.png" width="252" alt="RADIO//MINISTRY terminal screenshot"></a><br><strong>RADIO//MINISTRY</strong></td>
+    <td><a href="docs/channel-pack/screenshots/radio-ministry.png"><img src="docs/channel-pack/screenshots/radio-ministry.png" width="252" alt="RADIO NOVOGRAD terminal screenshot"></a><br><strong>RADIO NOVOGRAD</strong></td>
   </tr>
   <tr>
     <td><a href="docs/channel-pack/screenshots/siglost.png"><img src="docs/channel-pack/screenshots/siglost.png" width="252" alt="SIGLOST terminal screenshot"></a><br><strong>SIGLOST</strong></td>
@@ -228,7 +228,7 @@ Replace `latest` with an ID from `--list-sessions` to pick a specific recording.
 
 ## How it works
 
-In model-driven channels, two entities take turns feeding each other replies. A local Ollama process writes the text on your CPU. Adventures also track rooms and inventory. The procedural channels generate their own signals, formulas, or cat sounds. ROT can inject an event, change the transmission format, or reset part of a conversation when it stalls.
+A local Ollama process writes the text on your CPU. Many worlds run as a dialogue, and adventures also track rooms and inventory. Radio Novograd uses a program schedule and one announcer. The procedural worlds generate their own signals, formulas, or cat sounds. ROT can inject an event, change the transmission format, or reset part of a conversation when it stalls. [Radio Novograd station guide and sample broadcasts](docs/novograd/README.md)
 
 ## If something looks stuck
 

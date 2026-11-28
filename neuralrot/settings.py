@@ -31,7 +31,7 @@ MODEL_ID = re.compile(r"[a-zA-Z0-9][a-zA-Z0-9_./:-]{0,127}")
 PERFORMANCES = {
     "dialogue": "required", "adventure": "required", "ledger": "required", "romance": "required",
     "irc": "required", "shell": "required", "cats": "optional", "morse": "optional",
-    "equations": "none", "spectrum": "none",
+    "equations": "none", "spectrum": "none", "novograd": "required",
 }
 SPECTRUM_BANDS = ("shortwave", "amateur", "deep-space", "cold-war", "extraterrestrial", "industrial")
 PACK_DEFAULTS = {

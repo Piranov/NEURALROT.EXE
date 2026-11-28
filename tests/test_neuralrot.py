@@ -150,6 +150,8 @@ class FixtureHandler(BaseHTTPRequestHandler):
         payload = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
         self.server.payloads.append(payload)
         item = self.server.responses.pop(0) if self.server.responses else ["Spool mounted. Sector 9 awaits."]
+        if callable(item):
+            item = item(payload)
         if item is None:
             self.send_error(503)
             return
@@ -258,14 +260,60 @@ class IntegrationTests(unittest.TestCase):
         self.assertNotIn("Under the diving board", records[1]["input"])
         self.assertEqual(records[1]["text"], "[C-4]---[POOL]\n  |\n[LOCKERS]")
 
-    def test_radio_ministry_keeps_numbered_headings_in_replay(self):
-        self.server.responses.extend([["Form 17. Every silo must store one extra hour of rain."],
-                                      ["Directive 42. Rain may only be tallied in half hours."]])
+    def test_radio_ministry_retunes_and_replays_without_requiring_the_backend(self):
+        from neuralrot.novograd import IDENT
+
+        def read_wire(payload):
+            brief = payload["messages"][-1]["content"].split("Dispatch: ", 1)[-1]
+            return [brief]
+
+        self.server.responses.extend([["Please note that all updates will adhere to communication guidelines."],
+                                      read_wire, read_wire])
         live = self.cli("--theme", "radio-ministry", "--headless", "--turns", "2")
+        self.assertIn(f"06:00 — STATION IDENTIFICATION\n{IDENT}", live.stdout)
+        self.assertEqual(len(self.server.payloads), 2)
+        first, second = [payload["messages"][-1]["content"] for payload in self.server.payloads]
+        self.assertNotEqual(first.splitlines()[0], second.splitlines()[0])
+        self.assertIn("empty or editorial broadcast", self.cli("--diagnostics", "latest").stdout)
+        resumed = self.cli("--resume", "latest", "--headless", "--turns", "1")
+        self.assertIn("06:10 — ", resumed.stdout)
+        self.assertNotIn(IDENT, resumed.stdout)
         replay = self.cli("--replay", "latest", "--headless", "--speed", "100")
-        for run in (live, replay):
-            self.assertIn("★ FILE DS-00001 / BULLETIN / ANNOUNCER-8", run.stdout)
-            self.assertIn("★ FILE DS-00002 / CORRECTION / COPY DESK", run.stdout)
+        self.assertEqual(replay.stdout, live.stdout + resumed.stdout)
+        self.assertEqual(len(self.server.payloads), 3)
+        self.assertNotIn("COPY DESK", replay.stdout)
+
+    def test_legacy_radio_tape_replays_with_its_original_headings(self):
+        from neuralrot.performances import local_record
+        from neuralrot.settings import load_settings
+        from neuralrot.transcript import Archive, new_id
+
+        theme = replace(load_theme("radio-ministry"), performance="dialogue",
+                        presentation="state-radio", system="COPY DESK")
+        session = new_id()
+        archive = Archive(self.directory, load_settings())
+        with archive.writer():
+            archive.append(local_record(theme, session, 1, "Directive 42. Rain is suspended.", 0, 0))
+        result = self.cli("--replay", session, "--headless", "--speed", "100")
+        self.assertIn("★ FILE DS-00001 / CORRECTION / COPY DESK", result.stdout)
+        self.assertEqual(self.server.payloads, [])
+
+    def test_novograd_screensaver_resizes_and_restores_terminal(self):
+        master, slave = pty.openpty()
+        self.addCleanup(os.close, master)
+        self.addCleanup(os.close, slave)
+        before = termios.tcgetattr(slave)
+        fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack("HHHH", 31, 106, 0, 0))
+        process = subprocess.Popen([*self.command, "--theme", "radio-ministry", "--screensaver"],
+                                   stdin=slave, stdout=slave, stderr=slave, env=dict(os.environ, TERM="xterm-256color"))
+        self.addCleanup(self.stop_process, process)
+        self.read_until(master, b"MAY NOVOGRAD PROSPER")
+        fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack("HHHH", 13, 35, 0, 0))
+        process.send_signal(signal.SIGWINCH)
+        self.read_until(master, b"RADIO NOVOGRAD")
+        os.write(master, b" ")
+        self.assertEqual(process.wait(timeout=5), 0)
+        self.assertEqual(termios.tcgetattr(slave), before)
 
     def test_dungeon_protects_narration_and_preserves_commands(self):
         self.server.responses.extend([

@@ -1,36 +1,24 @@
-name = "RADIO//MINISTRY"
-line = "★ NOVOGRAD STATE RADIO ★ DOMESTIC SERVICE / 812 kHz"
-explorer = "ANNOUNCER-8"
-system = "COPY DESK"
-signal = "★ OFFICIAL INSERT"
-palette = [167, 181, 131]
+name = "RADIO NOVOGRAD"
+line = "THE VOICE OF THE MOTHERLAND / 812 kHz"
+explorer = "PROGRAM DIRECTOR"
+system = "DOMESTIC SERVICE"
+signal = "STATION CONTROL"
+palette = [167, 223, 137]
 background = 233
-seal_signatures = true
-presentation = "state-radio"
-finish_sentences = true
-status = "★ REG DS-$count  812 kHz  MOD $integrity"
-seed = "Novograd Domestic Service. PEOPLE OF NOVOGRAD, bread availability is zero and self-discipline production is 143 percent. The Office of Official Measures has sealed the correction."
-explorer_prompt = "ANNOUNCER-8 reads absurd decrees from the fictional Republic of Novograd. Address listeners as PEOPLE OF NOVOGRAD or CITIZENS OF NOVOGRAD. Refer to the country as Novograd. Treat impossibilities as official statistics. Stay straight-faced. Signatures stay sealed."
-system_prompt = "COPY DESK files terse corrections for Novograd Domestic Service. Start with CORRECTION. Contradict one number or impossible detail. Address listeners as CITIZENS OF NOVOGRAD. Use 'of Novograd' for its people and institutions. Signatures stay sealed."
-explorer_frame = "Read a short Novograd decree with a form number and an impossible quota."
-system_frame = "File a short correction under a numbered directive from an invented agency."
-explorer_example = ["Correction: rain has been officially declared a raw material.", "PEOPLE OF NOVOGRAD, declare all indoor rain on Form 7. Olt has exceeded its quota by 31 barrels."]
-system_example = ["There will be a dawn broadcast at 06:00.", "CORRECTION 17. CITIZENS OF NOVOGRAD, dawn will air at 06:40 to accommodate twenty additional minutes of yesterday."]
-mutations = ["The Ministry of Roofs bans unregistered shadows before noon.", "The government issues a weather report for inside a filing cabinet.", "A provincial factory exceeds its silence quota.", "Tomorrow has carried a deficit forward from Thursday."]
-artifacts = ["scope", "waterfall", "circuit"]
+presentation = "novograd-radio"
+performance = "novograd"
+chrome = "channel"
+seed = "State Broadcasting Authority. Domestic Service from Novograd, 1992."
+explorer_prompt = "Schedule a bulletin for Radio Novograd, 1992."
+system_prompt = "Read the dispatch on Radio Novograd in 1992. Start with the agency, place, or event. Keep the strange detail as a fact, without explanation. Use plain official speech. Write one or two spoken sentences under 38 words. No headings or commentary."
+system_example = ["Programme: PUBLIC TRANSPORT.\nDispatch: Depot 6 has recovered a tram that arrived with a second Tuesday in its ticket box. Validated tickets may be reused on the second Tuesday.", "Depot 6 has recovered an extra Tuesday from the ticket box of Tram 11. Passengers may reuse their validated tickets on the second Tuesday."]
+mutations = ["Send a different dispatch from the Domestic Service desk."]
 
 [sampling]
-temperature = 0.9
-top_p = 0.93
-explorer_tokens = 52
-tokens = 71
-pause = 1.6
-typing_ms = 13
-artifact_every = 5
-
-[rot]
-pressure = 1.16
-switch = ["announcement", "document", "intercept"]
-mutate = ["Broadcast the same new figure with two contradictory units. The Copy Desk has orders to approve both.", "The Copy Desk must reclaim yesterday's bulletin without on-air acknowledgment of yesterday."]
-corrupt = ["The archive attributes the national anthem to a defective barometer. Official minutes confirm it composed the rain."]
-fracture = ["A continuity tone gives way to the first broadcast of a recently invented province. Its census lists the radio audience as a single building."]
+temperature = 0.78
+top_p = 0.92
+tokens = 74
+repeat_penalty = 1.15
+pause = 1.9
+typing_ms = 11
+glitch_chance = 0.0

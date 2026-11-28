@@ -15,6 +15,7 @@ from pathlib import Path
 from .backend import BackendError, ModelMissing, Ollama, ServerUnavailable
 from .display import with_terminal
 from .engine import Dialogue, live
+from .novograd import load_station, novograd_live
 from .performances import procedural_live, reveal_morse
 from .settings import CONFIG, ROOT, STATE, WINDOWS, load_settings, load_theme, theme_paths
 from .spectrum import spectrum_live
@@ -99,6 +100,7 @@ def pick_theme(exclude=None, offline=False):
 
 def run_session(theme, settings, archive, session, retained, args):
     last = retained[-1] if retained else None
+    station = load_station() if theme.performance == "novograd" else None
     backend = None
     if theme.backend_policy == "required":
         backend = Ollama(settings)
@@ -125,6 +127,8 @@ def run_session(theme, settings, archive, session, retained, args):
             print(f"NEURALROT.EXE {inline(theme.name)} / {session}{details}", file=sys.stderr, flush=True)
         if theme.performance == "spectrum":
             return spectrum_live(theme, settings, archive, view, session, args.turns, last, deadline)
+        if station:
+            return novograd_live(theme, settings, backend, archive, view, session, args.turns, retained, deadline, station)
         if theme.backend_policy != "required":
             return procedural_live(theme, settings, backend, archive, view, session, args.turns, last, deadline)
         dialogue = Dialogue(theme, settings)

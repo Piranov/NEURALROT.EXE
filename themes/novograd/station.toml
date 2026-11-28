@@ -1,0 +1,304 @@
+# See docs/novograd/README.md. This is a standalone radio schedule.
+[station]
+ascii = false
+ident_min = 5
+ident_max = 8
+frequency = 812
+
+# Names cross-checked against the Novograd1992 City Map, Current Vision,
+# Style Bible, and Kombinat Directors' Handbook.
+[canon]
+industry = ["Novograd Metalworks", "Directorate of Kombinat Administration"]
+shops = ["Novograd Electronics", "Department Store"]
+municipal = ["Municipal Services"]
+culture = ["Central Novograd Pub"]
+computers = ["Novonet", "Akord 2400"]
+
+# Invented for this station. These names and all dispatch events are radio-only.
+[radio_lore]
+ministries = ["Ministry of Domestic Supply", "Office of Hours", "Ministry of Public Housing", "People’s Weather Service"]
+districts = ["Block 17", "East Heating District", "Panel District 6", "Reservoir Quarter", "North Loop"]
+factories = ["Relay Works No. 4", "Red Stamping Works", "Factory 42"]
+institutes = ["Institute of Applied Calibration", "Laboratory for Civic Time"]
+transport = ["Tram 7", "Trolleybus 14", "Depot No. 2"]
+hospitals = ["Municipal Clinic No. 3", "District Sanitation Ward"]
+officials = ["Inspector Zorin", "Deputy Chair Sokolova", "Comrade Vetrov"]
+forms = ["Form NV-14", "Directive 6-B", "Ledger 92/11", "Circular DS-6"]
+products = ["rye bread", "shoe polish", "cabbage", "replacement fuses", "rubber boots"]
+defense = ["Civil Defense Shelter 9", "Siren Tower No. 3", "Reservoir Dispatch Post"]
+abroad = ["Free Port of Velna", "Republic of Drovna", "Karsin Border Depot"]
+
+[[slogans]]
+text = "*** MAY NOVOGRAD PROSPER FOR ANOTHER 1000 YEARS ***"
+weight = 4
+[[slogans]]
+text = "GLORY TO NOVOGRAD!"
+weight = 2
+[[slogans]]
+text = "THE MOTHERLAND IS ALWAYS LISTENING."
+weight = 2
+[[slogans]]
+text = "YOUR HAPPINESS IS A NATIONAL ACHIEVEMENT."
+weight = 1
+[[slogans]]
+text = "TOGETHER TOWARDS A GLORIOUS TOMORROW."
+weight = 1
+[[slogans]]
+text = "THE FUTURE HAS ALREADY BEEN APPROVED."
+weight = 2
+[[slogans]]
+text = "ONE PEOPLE. ONE FREQUENCY. ONE FUTURE."
+weight = 2
+[[slogans]]
+text = "YOUR LOYALTY KEEPS THE LIGHTS ON."
+weight = 2
+[[slogans]]
+text = "TRUST THE MINISTRY."
+weight = 1
+[[slogans]]
+text = "PROSPERITY IS MANDATORY."
+weight = 2
+[[slogans]]
+text = "THE STATE REMEMBERS YOU."
+weight = 1
+[[slogans]]
+text = "THE MOTHERLAND NEVER SLEEPS."
+weight = 1
+[[slogans]]
+text = "OPTIMISM IS A CIVIC RESPONSIBILITY."
+weight = 1
+[[slogans]]
+text = "ALL IS WELL. ALL WILL BE WELL."
+weight = 1
+[[slogans]]
+text = "NOVOGRAD PREVAILS."
+weight = 2
+[[slogans]]
+text = "REPORT ALL UNAUTHORIZED PESSIMISM."
+weight = 1
+[[slogans]]
+text = "THE STATE THANKS YOU FOR YOUR CONTINUED EXISTENCE."
+weight = 1
+
+# Each dispatch is a premise for the broadcaster. Vocabulary keys can be used
+# in braces. Weights are relative; the last three programs are left out.
+[[programs]]
+id = "news"
+title = "NATIONAL BULLETIN"
+weight = 9
+art = "seal"
+briefs = [
+  "{municipal} counts three missing buildings as an expansion of public space",
+  "{districts} has three Mondays this week; the third is reserved for inspecting the first two",
+  "Abandoned lobby in {districts} has received thirteen deliveries addressed to an unbuilt floor",
+  "{officials} opens a new pedestrian bridge by moving both banks beneath it",
+]
+[[programs]]
+id = "evening"
+title = "EVENING REVIEW"
+weight = 5
+art = "panelki"
+briefs = [
+  "The residents of {districts} report a record number of lit windows after a power cut; the lamps are still cold",
+  "Every queue at {shops} went home at sunset, yet the queue still reaches the door",
+  "{municipal} has recovered the day shift from yesterday's clock and will distribute it as overtime",
+]
+[[programs]]
+id = "industry"
+title = "INDUSTRIAL ACHIEVEMENTS"
+weight = 9
+art = "factory"
+briefs = [
+  "{industry} produced a molten ingot that can only be weighed on next week's scales",
+  "{factories} delivered 87 empty crates; the absent machinery was counted as a weight-saving breakthrough",
+  "{industry} met its silent-shift quota after the foreman confiscated the machine belts instead of the earplugs",
+  "{factories} installed a second shift in a single worker's coat; the coat is now entitled to a locker",
+]
+[[programs]]
+id = "weather"
+title = "THE PEOPLE'S WEATHER SERVICE"
+weight = 7
+art = "tower"
+briefs = [
+  "Frost in {districts} will be delivered in numbered trays; uncovered puddles must wait until noon",
+  "{ministries} has reassigned tomorrow's fog to {transport}; it now stops at every platform",
+  "The morning thaw in {districts} has been delayed until the official thermometer returns from lunch",
+  "The moon above {defense} has applied for a duplicate; night-shift workers should preserve their existing shadows",
+]
+[[programs]]
+id = "transport"
+title = "PUBLIC TRANSPORT"
+weight = 8
+art = "tram"
+briefs = [
+  "{transport} will arrive before it departs; passengers can validate the return ticket first",
+  "{transport} has extended service to a stop inside a removed overpass; nobody is authorized to get off there",
+  "The rails at {districts} now follow the tram back to the depot; evening passengers must stand clear of the rails",
+  "{transport} has returned carrying only the shadows of its passengers; the ticket office issues full refunds for the shadows",
+]
+[[programs]]
+id = "housing"
+title = "HOUSING AND MUNICIPAL SERVICES"
+weight = 8
+art = "panelki"
+briefs = [
+  "A stairwell in {districts} gains one landing whenever a tenant turns the landing light off",
+  "Municipal inspectors found a fully furnished spare kitchen behind the hot-water meter in {districts}",
+  "{municipal} has issued residents fitted sleeves for a radiator that heats rooms only while they are empty",
+]
+[[programs]]
+id = "agriculture"
+title = "AGRICULTURAL REPORT"
+weight = 6
+art = "chart"
+briefs = [
+  "The allotments beside {districts} yielded cabbages with ration stamps growing inside the leaves",
+  "A collective near {defense} cannot harvest potatoes until their shadows stop rising through the soil",
+  "{districts} recorded a tenfold grain surplus after kernels began returning to the window box on their own",
+]
+[[programs]]
+id = "notices"
+title = "COMMUNITY NOTICEBOARD"
+weight = 7
+art = "stamp"
+briefs = [
+  "A coat with the wrong owner's shadow has been left at {culture}; the shadow has claimed its own peg",
+  "{shops} will exchange an empty shopping bag for an extra place in the {products} queue",
+  "{officials} requests the return of a misplaced municipal staircase; any two consecutive steps will be accepted",
+]
+[[programs]]
+id = "culture"
+title = "CULTURAL HOUR"
+weight = 5
+art = "monument"
+briefs = [
+  "The house band at {culture} will perform a record before the musicians appear on stage",
+  "The recorded audience at {culture} continues clapping between performances; seats are being allocated to the claps",
+  "An amateur choir near {districts} has learned to hum a lightbulb back into service; it will perform after dusk",
+]
+[[programs]]
+id = "science"
+title = "SCIENCE OF THE MOTHERLAND"
+weight = 7
+art = "scope"
+briefs = [
+  "The {institutes} stored a brief power cut on cassette; replaying it turns the corridor lights off",
+  "A {computers} test receives a service reply six minutes before the call; operators have started billing the reply first",
+  "A prototype at {institutes} passes invisible bolts through a steel sheet; the threads remain on the far side",
+]
+[[programs]]
+id = "sanitation"
+title = "PUBLIC HEALTH AND SANITATION"
+weight = 5
+art = "warning"
+briefs = [
+  "{hospitals} has traced the district's identical coughs to a communal ventilation fan playing a damaged spool",
+  "{hospitals} asks citizens to return empty medicine bottles that have begun booking appointments under their own names",
+  "{hospitals} finds every lift button performs a distinct fingernail count; the count must be posted beside the door",
+]
+[[programs]]
+id = "letters"
+title = "LETTERS FROM LOYAL CITIZENS"
+weight = 5
+art = "receiver"
+briefs = [
+  "A grateful worker in {districts} received the same pay envelope eleven times; only the first envelope contained money",
+  "{officials} received a letter from a toaster requesting reassignment to the night shift",
+  "A worker from {industry} thanks the city for returning his missing shift in a jar labeled as {products}",
+]
+[[programs]]
+id = "correspondent"
+title = "REPORT FROM ABROAD"
+weight = 4
+art = "antenna"
+briefs = [
+  "At {abroad}, customs has seized the same suitcase twice, once before its owner crossed the bridge",
+  "The correspondent at {abroad} was delivered fresh snow in a sealed envelope marked PRIORITY COAL",
+  "A freight wagon from {abroad} carries a sealed two-minute gap between each parcel",
+]
+[[programs]]
+id = "decree"
+title = "MESSAGE FROM THE MINISTRY"
+weight = 5
+art = "seal"
+briefs = [
+  "{ministries} assigns a serial number to every draught in {districts}; a draught crossing two rooms owes a toll",
+  "Residents must submit {forms} to renew the right to remember a demolished building",
+  "{officials} announces that the state owns all echoes longer than three seconds; duplicate echoes will be returned by post",
+]
+[[programs]]
+id = "breaking"
+title = "BREAKING NEWS"
+weight = 3
+art = "warning"
+briefs = [
+  "{defense} reported four seasons in a single stairwell while the street remained dry",
+  "A radio from {shops} has begun reading the serial numbers of unplugged appliances across {districts}",
+  "A section of track at {transport} has arrived without the railcar and is waiting at lost property",
+]
+[[programs]]
+id = "ceremony"
+title = "THE GENERAL SECRETARY SPEAKS"
+weight = 2
+rare = true
+art = "emblem"
+briefs = [
+  "The General Secretary awards a gold medal to the last working pylon in {districts}; it stood through four consecutive winters yesterday",
+  "The General Secretary opens the second floor of a building whose ground floor is still on order",
+]
+[[programs]]
+id = "defense"
+title = "CIVIL DEFENSE ALERT"
+weight = 2
+rare = true
+art = "defense"
+briefs = [
+  "{defense} has sounded an all-clear for a siren that was never switched on; residents should check that their clocks heard it",
+  "{defense} is occupied by the echo of a drill from 1968; the echo has been issued a civilian work permit",
+]
+[[programs]]
+id = "midnight"
+title = "MIDNIGHT TRANSMISSION"
+weight = 3
+rare = true
+art = "pylon"
+briefs = [
+  "Night-shift workers at {factories} heard a closed clock-in kiosk recording an additional worker every time the wind stopped",
+  "An unplugged receiver at {industry} reads lamp serial numbers that will be manufactured on the next shift",
+]
+[[programs]]
+id = "correction"
+title = "OFFICIAL CORRECTION"
+weight = 2
+rare = true
+art = "stamp"
+briefs = [
+  "{officials} confirms the south lift is not missing; it was temporarily moved into yesterday's floor count",
+  "{ministries} states that the seven-minute outage was a lighting economy measure lasting no time at all",
+]
+
+# A story may develop through different programs. These are ordered dispatches.
+[[stories]]
+id = "lift"
+programs = ["transport", "science", "decree"]
+briefs = [
+  "The lift at {districts} accepted the bus tickets of three commuters and took them directly to the depot",
+  "Following the depot lift incident at {districts}, examiners find its return cable pinned to an old tram timetable",
+  "The lift at {districts} has received a punctuality medal; the timetable is now displayed in its cabin",
+]
+[[stories]]
+id = "stamping"
+programs = ["industry", "sanitation", "news"]
+briefs = [
+  "{factories} has stamped the outline of a hand onto every sheet of its new batch of steel",
+  "Inspectors at {factories} confirm that the stamped hands all point to a kettle being tested at the end of the line",
+  "{factories} has accredited the kettle as an industrial clock; the stamped hands will remain on display as its minute markers",
+]
+[[stories]]
+id = "receiver"
+programs = ["notices", "weather", "letters"]
+briefs = [
+  "{shops} is seeking the owner of a receiver broadcasting the sound of rain in its owner's kitchen",
+  "The receiver recovered at {shops} now broadcasts a dry forecast each time water touches its aerial",
+  "The receiver's owner writes to thank {shops} for a week of dry broadcasts; the radio is being returned upright in a bucket",
+]

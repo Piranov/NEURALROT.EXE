@@ -8,6 +8,8 @@ from functools import lru_cache
 from itertools import groupby
 
 from .art import plate
+from .novograd import programme_heading
+from .novograd_art import INK, artwork, ascii_text
 from .protocol import telemetry, transmission
 from .spectrum import LEVELS, PALETTE, columns
 
@@ -110,7 +112,12 @@ class TextView:
         if self.procedural and (lines := plate(record.get("artifact"))):
             print("\n".join(lines), flush=True)
         text = clean(record["text"])
-        if style == "terminal":
+        if broadcast := record.get("broadcast"):
+            ascii_only = broadcast["ascii"]
+            title = programme_heading(broadcast, ascii_only)
+            if ascii_only:
+                text = ascii_text(text)
+        elif style == "terminal":
             title = f"[{record['turn']:06d} {label}]"
         else:
             title, text = transmission(style, record["role"], label, record["turn"], text)
@@ -146,6 +153,7 @@ class Terminal:
         self.chrome = art.get("chrome", "full")
         self.performance = art.get("performance", "dialogue")
         self.phase = {}
+        self.station_colors = {}
         self.spectrum = None
         self.spectrum_colors = [curses.A_NORMAL] * len(PALETTE)
         self.decoded = ""
@@ -163,7 +171,7 @@ class Terminal:
         self.glitch = 0 if self.observe else settings.glitch_chance
         self.colors = [0, 0, 0]
         self.entries = deque(maxlen=20)
-        if self.chrome != "bare" and isinstance(art.get("seed"), str):
+        if self.chrome != "bare" and self.performance != "novograd" and isinstance(art.get("seed"), str):
             self.entries.append(("system", inline(art["system"]), "", clean(art["seed"]), 0, self.style, (), {}))
         self.active = None
         self.count = 0
@@ -187,17 +195,23 @@ class Terminal:
                     curses.use_default_colors()
                 background = art.get("background", -1)
                 if background >= curses.COLORS:
-                    background = -1
+                    background = curses.COLOR_BLACK if self.performance == "novograd" else -1
                 color_background = background if background >= 0 or hasattr(curses, "use_default_colors") else curses.COLOR_BLACK
                 for index, color in enumerate(art["palette"], start=1):
                     fallback = ((2, 2, 2) if art["id"] == "phosphor" else
                                 (3, 3, 3) if art["id"] == "kombinat" else
+                                (1, 7, 3) if self.performance == "novograd" else
                                 (6, 7, 4) if art["id"] == "siglost" else (5, 6, 4))
                     color = color if color < curses.COLORS else fallback[index - 1]
                     curses.init_pair(index, color, color_background)
                     self.colors[index - 1] = curses.color_pair(index)
                 if background >= 0:
                     window.bkgd(" ", self.colors[-1])
+                if self.performance == "novograd":
+                    for index, (ink, (color, fallback)) in enumerate(INK.items(), start=4):
+                        if index < curses.COLOR_PAIRS:
+                            curses.init_pair(index, color if color < curses.COLORS else fallback, color_background)
+                            self.station_colors[ink] = curses.color_pair(index)
                 if self.performance == "spectrum" and curses.COLORS >= 256:
                     for index, color in enumerate(PALETTE, 4):
                         curses.init_pair(index, color, color_background)
@@ -217,6 +231,8 @@ class Terminal:
     def begin(self, role, label, cue, scene=None):
         scene = scene or {}
         self.phase = scene.get("phase") or {}
+        if broadcast := scene.get("broadcast"):
+            self.phase = {"broadcast": broadcast}
         self.active = (role, inline(label), inline(cue), scene.get("format", self.style),
                        plate(scene.get("artifact")) if self.procedural else ())
         if plan := scene.get("rot"):
@@ -254,11 +270,12 @@ class Terminal:
             self.scan(spectrum)
             return
         label = inline(record.get("label", record["theme"][record["role"]]))
+        phase = {"broadcast": record["broadcast"]} if "broadcast" in record else record.get("phase") or {}
         self.entries.append((record["role"], label,
                              inline(record["cue"]), clean(record["text"]), self.count,
                              record.get("format", self.style),
                              plate(record.get("artifact")) if self.procedural else (),
-                             record.get("phase") or {}))
+                             phase))
         self.decoded = inline(record["input"]) if self.debug and self.performance == "morse" else ""
         self.active = None
         self.status = "ARCHIVE PLAYBACK" if self.mode == "replay" else self.channel_status(label, "STANDBY")
@@ -336,6 +353,11 @@ class Terminal:
             self.window.refresh()
             return
 
+        if self.performance == "novograd":
+            self.draw_station(put, height, width, blink)
+            self.window.refresh()
+            return
+
         if self.chrome == "bare":
             self.draw_bare(put, height, width, pale, dim, blink)
             self.window.refresh()
@@ -381,7 +403,13 @@ class Terminal:
                 if artwork:
                     for line in artwork[-max(1, min(7, available // 2)):]:
                         rows.append(("  " + line, dim | curses.A_BOLD))
-                title, text = transmission(style, role, label, number, text)
+                if broadcast := phase.get("broadcast"):
+                    ascii_only = broadcast["ascii"]
+                    title = programme_heading(broadcast, ascii_only)
+                    if ascii_only:
+                        text = ascii_text(text)
+                else:
+                    title, text = transmission(style, role, label, number, text)
                 if title:
                     rows.append((title, bright if role == "explorer" else pale | curses.A_BOLD))
                 body_width = max(2, rail - gutter - 2)
@@ -417,6 +445,91 @@ class Terminal:
                 status = f" TX {self.count:05d}  {status.strip()}"
         put(height - 1, 0, status, pale)
         self.window.refresh()
+
+    def draw_station(self, put, height, width, blink):
+        red, cream, amber = self.colors
+        gold = self.station_colors.get("gold", amber)
+        records = [(entry[3], entry[7]["broadcast"]) for entry in self.entries if "broadcast" in entry[7]]
+        if self.active and (broadcast := self.phase.get("broadcast")):
+            records.append((self.visible, broadcast))
+        scene = records[-1][1] if records else {}
+        ascii_only = scene.get("ascii", False) or not "★".encode(sys.stdout.encoding or "ascii", "ignore")
+        star, rule = ("*", "=") if ascii_only else ("★", "═")
+        put(0, 0, f"{star} RADIO NOVOGRAD {star}", red | curses.A_BOLD)
+        if width >= 58:
+            put(0, 22, "STATE BROADCASTING AUTHORITY / 1992", gold)
+        if height >= 5:
+            put(1, 0, "THE VOICE OF THE MOTHERLAND", cream)
+        if height >= 7:
+            put(2, 0, rule * (width - 1), red)
+        top = 3 if height >= 7 else 2 if height >= 5 else 1
+        footer = height - 2 if height >= 7 else height - 1
+        room = max(0, footer - top)
+        segments = []
+        for index, (text, broadcast) in enumerate(records):
+            latest = index == len(records) - 1
+            title = programme_heading(broadcast, ascii_only)
+            text = ascii_text(text) if ascii_only else text
+            if latest and self.active and self.visible != self.wanted and blink % 2 == 0:
+                text += "_" if ascii_only else "█"
+            lines = list(wrap(text, max(2, width - 3)))
+            identity = broadcast["kind"] == "identity"
+            special = broadcast["kind"] in ("identity", "ceremonial", "technical", "numbers", "archival")
+            rows = [(0, [(title, (red if special else gold) | curses.A_BOLD)])]
+            banner = latest and identity and width >= 60 and len(lines) == 1 and room >= 10
+            banner_rows = 2 if banner else 0
+            if latest:
+                art = broadcast["art"] if self.procedural else ""
+                plate = artwork(art, width - 1, max(0, room - len(lines) - 1 - banner_rows), blink,
+                                ascii_only=ascii_only, ceremonial=broadcast["kind"] == "ceremonial" or self.count <= 1)
+                span = max((sum(cell_width(char) for text_, _ in row for char in text_) for row in plate), default=0)
+                if span <= width - 1:
+                    for row in plate:
+                        rows.append(((width - 1 - span) // 2,
+                                     [(text_, self.station_colors.get(color, gold)) for text_, color in row]))
+                lines = lines[:max(0, room - len(plate) - 1 - banner_rows)]
+            if banner:
+                rule_width = min(56, width - 2)
+                ornament = f"{star}{rule * (rule_width - 2)}{star}"
+                banner_rule = ((width - 1 - rule_width) // 2, [(ornament, red)])
+                rows.append(banner_rule)
+            for line in lines:
+                if identity:
+                    span = sum(map(cell_width, line))
+                    rows.append((max(0, (width - 1 - span) // 2), [(line, cream | curses.A_BOLD)]))
+                else:
+                    rows.append((1, [(line, cream)]))
+            if banner:
+                rows.append(banner_rule)
+            segments.append(rows)
+        rows = []
+        for segment in reversed(segments):
+            if len(segment) + bool(rows) + len(rows) > room:
+                break
+            rows = segment + ([(0, [])] + rows if rows else [])
+        if not records and room:
+            rows.append((0, [("DOMESTIC SERVICE / STANDBY", gold)]))
+        for y, (x, runs) in enumerate(rows, start=top):
+            for text, color in runs:
+                put(y, x, text, color)
+                x += sum(map(cell_width, text))
+
+        if height >= 7:
+            put(footer, 0, rule * (width - 1), red)
+            if width >= 33:
+                key = "ANY KEY" if self.mode == "screensaver" else "Q EXIT"
+                put(footer, width - len(key) - 2, key, cream)
+        frequency = f"{scene['frequency']} kHz" if scene else "DOMESTIC"
+        status = f"{star} {frequency} / 1992 / FILE DS-{self.count:05d}"
+        if self.mode == "replay":
+            status += " / ARCHIVE"
+        elif scene.get("kind") == "technical":
+            status += " / SIGNAL HOLD"
+        else:
+            status += " / DOMESTIC SERVICE"
+        if self.debug:
+            status = f"{self.model} / OLLAMA {self.metrics.get('eval_count', '–')} TOK / DS-{self.count:05d}"
+        put(height - 1, 0, ascii_text(status) if ascii_only else status, gold)
 
     def draw_bare(self, put, height, width, pale, dim, blink):
         bodies = [(entry[3], entry[7]) for entry in self.entries]

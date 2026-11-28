@@ -7,6 +7,7 @@ from contextlib import contextmanager
 from datetime import datetime, timezone
 
 from .art import valid_spec
+from .novograd import valid_broadcast
 from .protocol import FORMATS
 from .settings import PERFORMANCES, WINDOWS
 from .spectrum import valid_frame
@@ -88,6 +89,8 @@ def valid(record, session):
             or art.get("chrome", "full") not in ("full", "channel", "bare")):
         return False
     if "spectrum" in record and not valid_frame(record["spectrum"]):
+        return False
+    if ("broadcast" in record or performance == "novograd") and not valid_broadcast(record.get("broadcast")):
         return False
     if "world" in record and not isinstance(record["world"], dict):
         return False
