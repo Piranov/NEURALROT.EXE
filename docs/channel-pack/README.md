@@ -42,6 +42,18 @@ Run `./bin/neuralrot --theme dungeon-1983` after installing Ollama and downloadi
 
 The game resolves every command before writing its response. The model sees the player's discoveries and can choose an atmospheric line already written for the room. Press **F** in a live run to have the player reconsider its surroundings. The game can do this on its own when the player starts repeating actions. [Live transcript excerpt](transcripts/dungeon-1983.txt)
 
+## HOT//PLUG
+
+Run `./bin/neuralrot --theme hot-plug` after installing Ollama and downloading the model. Each new session selects two fictional computers from the cast. Their hardware, voices, and private nicknames persist while they trade letters, leave messages during outages, and work through misunderstandings. Timestamps and line notices belong to the fiction. Press **F** to steer the next exchange toward fresh material. `--no-art` hides the plates, and `--observe` holds their animation still.
+
+| `--romance-intensity` | Tone |
+| --- | --- |
+| `soft-connection` | Shy admissions, nostalgia and small favors. |
+| `hot-plug` | Playful, intimate and suggestive. This is the default. |
+| `thermal-runaway` | Bigger declarations, sharper jealousy and hotter conversations. |
+
+The cast, vocabulary, episode weights and line notices live in one TOML file. Copy the entire file to `~/.config/neuralrot/hot-plug.toml` on Linux or WSL to edit your own lineup. `neuralrot --config` shows where to find your config directory. [Editable HOT//PLUG catalog](../../themes/hot-plug/line.toml) · [Live transcript excerpt](transcripts/hot-plug.txt)
+
 ## Automatic rotation
 
 ```sh
@@ -56,5 +68,7 @@ Set `weight` in a theme TOML to change how often it is picked. A weight of zero 
 ## Record and replay
 
 Use `--list-sessions` to find your tapes, `--replay latest` to play one, and `--resume latest` to continue it. Turn-based channels preserve their committed output. DUNGEON//1983 stores each command and response together with a game checkpoint. Its earlier Sun Keeper recordings still replay in their original format. Resuming a Sun Keeper recording starts a separate new tape. The office, private memories, toy disk and QUEST//UNHINGED also resume from saved state.
+
+HOT//PLUG retains the pairing, the chosen preset and its shared memories when you resume. Older NODE_01/NODE_02 tapes still replay in their original format. Resuming one starts a separate private line with a new pairing.
 
 The waterfall saves about one checkpoint per second while animating at full speed. Replay shows those checkpoints, and resume continues the saved signals and trace. `--headless --turns N` prints N captured frames for the waterfall or N transmissions for the turn-based channels. The app rotates all recordings according to its storage limits.

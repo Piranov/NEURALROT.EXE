@@ -13,6 +13,8 @@ from .novograd_art import INK, artwork, ascii_text
 from .paranoia import feed_heading, feed_slug
 from .paranoia_art import INK as MIRROR_INK, artwork as mirror_art
 from .protocol import telemetry, transmission
+from .romance import line_heading, line_attachment
+from .romance_art import romance_plate
 from .spectrum import LEVELS, PALETTE, columns
 
 from .text import clean, inline
@@ -126,6 +128,11 @@ class TextView:
             if self.procedural and feed["kind"] in ("board", "calculation"):
                 rows = mirror_art(feed["art"], feed, 72)
                 title += "".join("\n" + "".join(part for part, _ in row) for row in rows)
+        elif scene := record.get("romance"):
+            extras = [scene["title"], scene["notice"], line_attachment(scene)]
+            if self.procedural:
+                extras.extend(romance_plate(scene["art"], 72))
+            title = "\n".join([line_heading(scene), *filter(None, extras)])
         elif style == "terminal":
             title = f"[{record['turn']:06d} {label}]"
         else:
@@ -137,6 +144,8 @@ class TextView:
             print(f"[DECODE] {inline(record['input'])}", file=sys.stderr, flush=True)
         if self.debug and record.get("dungeon") and (diagnostics := record.get("diagnostics")):
             print(f"[PARSER] {', '.join(map(inline, diagnostics))}", file=sys.stderr, flush=True)
+        if self.debug and record.get("romance") and (diagnostics := record.get("diagnostics")):
+            print(f"[PRIVATE LINE] {', '.join(map(inline, diagnostics))}", file=sys.stderr, flush=True)
         if self.debug and (metrics := record.get("metrics")):
             print(f"[OLLAMA] prompt={metrics.get('prompt_eval_count', '?')} output={metrics.get('eval_count', '?')}",
                   file=sys.stderr, flush=True)
@@ -209,13 +218,14 @@ class Terminal:
                     curses.use_default_colors()
                 background = art.get("background", -1)
                 if background >= curses.COLORS:
-                    background = curses.COLOR_BLACK if self.performance in ("novograd", "paranoia") else -1
+                    background = curses.COLOR_BLACK if self.performance in ("novograd", "paranoia", "romance-link") else -1
                 color_background = background if background >= 0 or hasattr(curses, "use_default_colors") else curses.COLOR_BLACK
                 for index, color in enumerate(art["palette"], start=1):
                     fallback = ((2, 2, 2) if art["id"] == "phosphor" else
                                 (3, 3, 3) if art["id"] == "kombinat" else
                                 (1, 7, 3) if self.performance in ("novograd", "paranoia") else
                                 (3, 3, 3) if self.performance == "lost-adventure" else
+                                (5, 6, 7) if self.performance == "romance-link" else
                                 (6, 7, 4) if art["id"] == "siglost" else (5, 6, 4))
                     color = color if color < curses.COLORS else fallback[index - 1]
                     curses.init_pair(index, color, color_background)
@@ -252,6 +262,8 @@ class Terminal:
             self.phase = {"case_feed": feed}
             if feed["kind"] == "intrusion" and self.procedural and not self.observe:
                 self.cut_until = time.monotonic() + (0.7 + 0.18 * feed["heat"]) / self.clock_speed
+        if romance := scene.get("romance"):
+            self.phase = {"romance": romance}
         self.active = (role, inline(label), inline(cue), scene.get("format", self.style),
                        plate(scene.get("artifact")) if self.procedural else ())
         if plan := scene.get("rot"):
@@ -295,7 +307,9 @@ class Terminal:
                 self.last_plan = ", ".join(record.get("diagnostics", {}))
         label = inline(record.get("label", record["theme"][record["role"]]))
         phase = record.get("phase") or {}
-        for key in ("broadcast", "case_feed"):
+        if record.get("romance") and self.debug:
+            self.last_plan = ", ".join(map(inline, record.get("diagnostics", {})))
+        for key in ("broadcast", "case_feed", "romance"):
             if key in record:
                 phase = {key: record[key]}
                 break
@@ -393,6 +407,11 @@ class Terminal:
 
         if self.performance == "lost-adventure":
             self.draw_dungeon(put, height, width, primary, pale)
+            self.window.refresh()
+            return
+
+        if self.performance == "romance-link":
+            self.draw_romance(put, height, width, blink)
             self.window.refresh()
             return
 
@@ -667,6 +686,62 @@ class Terminal:
         key = "ANY KEY" if self.mode == "screensaver" else "Q EXIT"
         if width >= len(footer) + len(key) + 3:
             put(height - 1, rail - len(key), key, amber)
+
+    def draw_romance(self, put, height, width, blink):
+        pink, lavender, cream = self.colors
+        bold = curses.A_BOLD
+        rail = width - 1
+        gutter = 2 if width >= 32 else 0
+        content = max(1, rail - 2 * gutter)
+        packets = [(entry[3], entry[7]["romance"]) for entry in self.entries if "romance" in entry[7]]
+        if self.active and (scene := self.phase.get("romance")):
+            packets.append((self.visible, scene))
+        scene = packets[-1][1] if packets else {}
+        put(0, gutter, "HOT//PLUG", pink | bold)
+        if width >= 36:
+            put(0, gutter + 13, "FORBIDDEN HANDSHAKE", lavender)
+        if height >= 5:
+            link = "  <=>  ".join(scene["pair"]) if scene else "PRIVATE LINE"
+            put(1, gutter, link, cream)
+        if height >= 7:
+            put(2, gutter, "─" * content, pink)
+        top = 3 if height >= 7 else 2 if height >= 5 else 1
+        footer = height >= 7
+        room = max(0, height - top - int(footer))
+        sections = deque()
+        used = 0
+        for age, (text, packet) in enumerate(reversed(packets)):
+            color = (pink, lavender)[packet["speaker"]]
+            rows = [(line_heading(packet), color | bold, gutter)]
+            if room >= 6:
+                for heading in (packet["title"], packet["notice"], line_attachment(packet)):
+                    if heading:
+                        rows.extend((line, color, gutter) for line in wrap(heading, content))
+            body = [(line, cream, gutter) for line in wrap(text, content)] if text else []
+            if self.procedural and room >= 12:
+                beat = blink if age < 2 and not self.observe else None
+                art = romance_plate(packet["art"], content, beat)
+                if len(art) + len(rows) + len(body) <= room - used - bool(sections):
+                    offset = gutter + max(0, (min(content, 60) - max(map(len, art), default=0)) // 2)
+                    rows.extend((line, color, offset) for line in art)
+            segment = rows + body
+            if sections and len(segment) + used + 1 > room:
+                break
+            sections.appendleft(segment[:room])
+            used += len(segment) + 1
+        row = top
+        for section in sections:
+            for text, ink, column in section:
+                put(row, column, text, ink)
+                row += 1
+            row += 1
+        if footer:
+            mode = "STORE AND FORWARD" if scene.get("mood") == "lonely" else "DIRECT LINK / PRIVATE"
+            if self.mode == "replay" and self.status == "END OF TAPE":
+                mode = self.status
+            if self.debug:
+                mode += "  " + self.model + "  " + self.last_plan
+            put(height - 1, gutter, mode, lavender)
 
     def draw_dungeon(self, put, height, width, primary, pale):
         rail = width - 1

@@ -11,6 +11,7 @@ from .dungeon import valid_status
 from .novograd import valid_broadcast
 from .paranoia import valid_feed
 from .protocol import FORMATS
+from .romance import valid_scene as valid_romance_scene, valid_state as valid_romance_state
 from .settings import PERFORMANCES, WINDOWS
 from .spectrum import valid_frame
 
@@ -96,6 +97,11 @@ def valid(record, session):
         return False
     if ("case_feed" in record or performance == "paranoia") and not valid_feed(record.get("case_feed")):
         return False
+    if "romance" in record or performance == "romance-link":
+        scene, state = record.get("romance"), record.get("world")
+        if (record["cue"] or record.get("artifact") is not None or not valid_romance_scene(scene)
+                or not valid_romance_state(state) or scene["pair"] != [profile["name"] for profile in state["pair"]]):
+            return False
     if "dungeon" in record or performance == "lost-adventure":
         if record["cue"] or record.get("artifact") is not None:
             return False

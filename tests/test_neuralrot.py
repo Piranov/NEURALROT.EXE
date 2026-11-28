@@ -444,6 +444,70 @@ class IntegrationTests(unittest.TestCase):
         self.assertEqual(list(archive.records(session)), [record])
         self.assertEqual(self.server.payloads, [])
 
+    def test_hot_plug_keeps_only_accepted_packets_and_resumes_the_pair(self):
+        first = "I left your floppy in the drive."
+        second = "The label on my floppy says your name."
+        self.server.responses.extend([
+            ([first[:17], first[17:], " And when you"], {"done_reason": "length"}),
+            [first],
+            ([second], {"done_reason": "stop", "eval_count": 62}),
+            ["I want your firmware beside mine."],
+        ])
+        live = self.cli("--theme", "hot-plug", "--romance-intensity", "soft-connection", "--headless", "--turns", "2")
+        self.assertIn(first, live.stdout)
+        self.assertIn(second, live.stdout)
+        self.assertIn("FORBIDDEN HANDSHAKE", live.stdout)
+        self.assertNotIn("And when you", live.stdout)
+        self.assertNotIn("Detail on the wire", live.stdout)
+        self.assertIn(first, self.server.payloads[1]["messages"][-1]["content"])
+        self.assertNotIn("And when you", self.server.payloads[1]["messages"][-1]["content"])
+        self.assertEqual(len(self.server.payloads), 3)
+        resumed = self.cli("--resume", "latest", "--headless", "--turns", "1")
+        calls = len(self.server.payloads)
+        self.assertEqual(calls, 4)
+        replay = self.cli("--headless", "--replay", "latest", "--speed", "100")
+        self.assertEqual(replay.stdout, live.stdout + resumed.stdout)
+        self.assertEqual(len(self.server.payloads), calls)
+        archive = Archive(self.directory, load_settings())
+        records = list(archive.records(archive.summaries()[0]))
+        self.assertEqual(records[0]["romance"]["pair"], records[-1]["romance"]["pair"])
+        self.assertEqual(records[-1]["world"]["preset"], "soft-connection")
+        self.assertEqual(records[1]["diagnostics"], {"repeated image": 1})
+        self.assertFalse(records[1]["romance"]["art"])
+        quiet = self.cli("--headless", "--no-art", "--replay", "latest", "--speed", "100")
+        self.assertNotIn(".--------.", quiet.stdout)
+        self.assertIn(first, quiet.stdout)
+
+    def test_legacy_hot_plug_replay_keeps_the_original_format(self):
+        from neuralrot.performances import local_record
+
+        theme = replace(load_theme("hot-plug"), performance="romance", presentation="private", explorer="NODE_01")
+        session = new_id()
+        archive = Archive(self.directory, load_settings())
+        record = local_record(theme, session, 1, "I saved your first packet.", 0, 0)
+        with archive.writer():
+            archive.append(record)
+        replay = self.cli("--replay", session, "--headless", "--speed", "100")
+        self.assertIn(f"[0001] ◆ {record['theme'][record['role']]}", replay.stdout)
+        self.assertIn("I saved your first packet.", replay.stdout)
+        self.assertEqual(self.server.payloads, [])
+
+    def test_hot_plug_retunes_after_repeated_images_and_uses_fresh_brief(self):
+        loop = "I can't keep up with your clock speed, even with my new firmware."
+        self.server.responses.extend([
+            [loop], [loop], [loop], ["I still want your old floppy."],
+            ["I left your name in the FAT directory."], ["You can read the letter in my boot sector."],
+        ])
+        run = self.cli("--theme", "hot-plug", "--headless", "--turns", "5")
+        archive = Archive(self.directory, load_settings())
+        rows = list(archive.records(archive.summaries()[0]))
+        self.assertEqual(run.stdout.count(loop), 1)
+        self.assertIn("retuned: repeated private images", rows[4]["diagnostics"])
+        self.assertNotEqual(rows[2]["world"]["term"], rows[4]["world"]["term"])
+        self.assertNotIn(loop, rows[4]["input"])
+        self.assertIn(rows[4]["world"]["term"], self.server.payloads[-1]["messages"][-1]["content"])
+        self.assertNotIn("retuned:", run.stdout)
+
     def test_terminal_resize_and_interrupt_restores_tty(self):
         master, slave = pty.openpty()
         self.addCleanup(os.close, master)

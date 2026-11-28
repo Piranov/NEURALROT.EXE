@@ -30,7 +30,7 @@ SLUG = re.compile(r"[a-z0-9][a-z0-9-]{0,31}")
 MODEL_ID = re.compile(r"[a-zA-Z0-9][a-zA-Z0-9_./:-]{0,127}")
 PERFORMANCES = {
     "dialogue": "required", "adventure": "required", "lost-adventure": "required", "ledger": "required", "romance": "required",
-    "irc": "required", "shell": "required", "cats": "optional", "morse": "optional",
+    "romance-link": "required", "irc": "required", "shell": "required", "cats": "optional", "morse": "optional",
     "equations": "none", "spectrum": "none", "novograd": "required", "paranoia": "required",
 }
 SPECTRUM_BANDS = ("shortwave", "amateur", "deep-space", "cold-war", "extraterrestrial", "industrial")
@@ -243,7 +243,7 @@ def load_theme(theme_id):
         or any(role not in ("explorer", "system") for role in finish)
     ):
         raise ValueError(f"{path}: finish_sentences must be boolean or a list of roles")
-    min_mutations = int(theme.backend_policy == "required" and theme.performance != "lost-adventure")
+    min_mutations = int(theme.backend_policy == "required" and theme.performance not in ("lost-adventure", "romance-link"))
     if not isinstance(theme.mutations, list) or not min_mutations <= len(theme.mutations) <= 32 or any(
         not isinstance(item, str) or not 1 <= len(item) <= 160 for item in theme.mutations
     ):

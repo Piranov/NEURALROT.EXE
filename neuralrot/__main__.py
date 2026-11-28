@@ -19,6 +19,8 @@ from .engine import Dialogue, live
 from .novograd import load_station, novograd_live
 from .paranoia import INTENSITIES, load_network, paranoia_live
 from .performances import procedural_live, reveal_morse
+from .romance import PRESETS, load_line
+from .romance_live import romance_live
 from .settings import CONFIG, ROOT, STATE, WINDOWS, load_settings, load_theme, theme_paths
 from .spectrum import spectrum_live
 from .text import clean, inline
@@ -52,6 +54,7 @@ def parser():
     cli.add_argument("--debug", action="store_true", help="show model details and ROT decisions")
     cli.add_argument("--no-art", action="store_true", help="disable procedural plates and their sensory input")
     cli.add_argument("--intensity", choices=INTENSITIES, help="set the PARANOIA.NET intensity")
+    cli.add_argument("--romance-intensity", choices=PRESETS, help="set the HOT//PLUG tone")
     cli.add_argument("--turns", type=int, default=0, metavar="N", help="stop after N completed transmissions")
     return cli
 
@@ -105,6 +108,7 @@ def run_session(theme, settings, archive, session, retained, args):
     last = retained[-1] if retained else None
     station = load_station() if theme.performance == "novograd" else None
     mirror = load_network(args.intensity) if theme.performance == "paranoia" else None
+    private_line = load_line() if theme.performance == "romance-link" else None
     backend = None
     if theme.backend_policy == "required":
         backend = Ollama(settings)
@@ -126,13 +130,16 @@ def run_session(theme, settings, archive, session, retained, args):
             view.seek(retained[0]["turn"] - 1)
             for record in retained:
                 view.commit(record)
-        elif not view.interactive and (args.debug or theme.performance not in ("morse", "equations", "cats", "lost-adventure")):
+        elif not view.interactive and (args.debug or theme.performance not in ("morse", "equations", "cats", "lost-adventure", "romance-link")):
             details = f" / {archived_model}" if args.debug else ""
             print(f"NEURALROT.EXE {inline(theme.name)} / {session}{details}", file=sys.stderr, flush=True)
         if theme.performance == "spectrum":
             return spectrum_live(theme, settings, archive, view, session, args.turns, last, deadline)
         if theme.performance == "lost-adventure":
             return dungeon_live(theme, settings, backend, archive, view, session, args.turns, retained, deadline)
+        if private_line:
+            return romance_live(theme, settings, backend, archive, view, session, args.turns, retained, deadline,
+                                private_line, args.romance_intensity)
         if station:
             return novograd_live(theme, settings, backend, archive, view, session, args.turns, retained, deadline, station)
         if mirror:
@@ -248,9 +255,10 @@ def main():
                 theme = pick_theme(offline=offline)
             else:
                 theme = load_theme(overrides["theme"] or settings.theme)
-            if retained and theme.performance == "lost-adventure" and not retained[-1].get("dungeon"):
+            scene_key = {"lost-adventure": "dungeon", "romance-link": "romance"}.get(theme.performance)
+            if retained and scene_key and not retained[-1].get(scene_key):
                 if args.debug:
-                    print("DUNGEON//1983: starting a new tape from the legacy recording", file=sys.stderr)
+                    print(f"{theme.name}: starting a new session from the legacy recording", file=sys.stderr)
                 session, retained = new_id(), []
             while True:
                 settings = load_settings(args.settings, theme_defaults=theme.sampling,

@@ -18,6 +18,7 @@ FORMATS = {
     "lost-adventure": "Record one command and its resolved scene.",
     "adventure": "Use an adventure command or a short room description.",
     "office": "Write one internal office message.",
+    "romance-link": "Send one private message on the direct line.",
     "private": "Write one private network message.",
     "irc": "Write one short IRC message.",
     "shell": "Write one fictional console entry.",
