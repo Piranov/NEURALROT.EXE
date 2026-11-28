@@ -1,0 +1,4 @@
+# Try with neuralrot --settings ./config.fast.toml.
+typing_ms = 0
+pause = 0.2
+duty_cycle = 0.85
