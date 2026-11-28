@@ -43,6 +43,7 @@ DIRECT = re.compile(r"\b(?:you|your|yours|we|our|us)\b", re.I)
 SELF_AS_OBJECT = re.compile(r"\bi(?:'m| am) (?:just )?(?:an? )(?:\w+ ){0,2}(?:floppy|diskette|memory chip)\b", re.I)
 PREFERRED_PROTOCOL = re.compile(r"\bmy favou?rite protocol\b(.*)", re.I)
 EXPOSITION = re.compile(r"\bis (?:a|an) (?:protocol|method|process|technique|standard) (?:used|for|that)\b", re.I)
+RELATIVE_FRAGMENT = re.compile(r"^(?:my|your|our) [^,.!?]{1,75}, (?:which|who) [^,.!?]+[.!?]$", re.I)
 FILE = "STAY"
 ATTACHMENTS = {
     "letter": "PRIVATE.MSG  /  OWNER READ ONLY",
@@ -357,6 +358,8 @@ class RomanceLink:
     def issue(self, text, pending):
         if not text or len(text) > 360 or not complete_sentences(text):
             return "unfinished packet"
+        if RELATIVE_FRAGMENT.fullmatch(text):
+            return "unfinished packet"
         if PREFIX.search(text) and not text.startswith(("I ", "My ", "Your ", "If ", "You ")):
             return "packet header echo"
         if HOUSEKEEPING.search(text.replace("’", "'")) or "next transmission" in text.casefold():
@@ -371,6 +374,11 @@ class RomanceLink:
             return "profile or definition on wire"
         if SELF_AS_OBJECT.search(text):
             return "speaker left its machine identity"
+        peer = self.pair[1 - self.speaker]
+        for own, other in ((speaker.os, peer.os), (speaker.processor, peer.processor)):
+            if own != other and re.search(rf"\b(?:my|i run|i(?:'m| am) running) (?:old )?{re.escape(other)}\b",
+                                          text, re.I):
+                return "speaker contradicted its profile"
         if claim := PREFERRED_PROTOCOL.search(text.replace("’", "'")):
             tail = claim.group(1).casefold()
             if speaker.protocol.casefold() not in tail or re.search(r"\b(?:not|isn't|wasn't)\b", tail):

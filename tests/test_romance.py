@@ -97,6 +97,9 @@ class RomanceTests(unittest.TestCase):
                          "speaker left its machine identity")
         peer = link.pair[1 - link.speaker]
         self.assertEqual(link.issue(f"I am {peer.name}. Your floppy is safe.", ""), "profile or definition on wire")
+        self.assertEqual(link.issue(f"My {peer.os} keeps a copy of your floppy.", ""), "speaker contradicted its profile")
+        self.assertEqual(link.issue("Your floppy drive, which has secrets from midnight.", ""), "unfinished packet")
+        self.assertFalse(link.issue("Your floppy drive, which rattles, is the only thing I miss when you log off.", ""))
         self.assertEqual(accepted_text("Keep the floppy.\x1b[31m The next"), "Keep the floppy.")
 
     def test_plates_fit_and_only_animated_packet_changes(self):
