@@ -82,7 +82,7 @@ Use the middle column after `--theme`, for example `./bin/neuralrot --theme limi
 | CW//ETERNAL | `cw-eternal` | **Offline.** Fictional Morse beacons, call signs, and long silences. |
 | DEAD BBS | `dead-bbs` | An abandoned dial-up board has one unread message. |
 | DEMO//ROT | `demo-rot` | A release note credits a process that is still running. |
-| DUNGEON//1983 | `dungeon-1983` | An autonomous adventurer explores a sunken keep, collects clues, and tries the vault latch. |
+| DUNGEON//1983 | `dungeon-1983` | Watch an autonomous player solve two original text adventures in an amber terminal. |
 | EQUATION//INFINITY | `equation-infinity` | **Offline.** An endless blackboard of symbolic derivations and speculative mathematics. |
 | HOT//PLUG | `hot-plug` | A shy 486 and a bold optical rack exchange private love letters. |
 | IRC WARS | `irc-wars` | Two dial-up rivals trade ridiculous boasts while ChanServ kicks them out. |
@@ -181,6 +181,7 @@ Ollama writes dialogue and readings locally. NEURALROT’s private Linux runner 
 
 - Radio Novograd follows a broadcast schedule. One announcer reads each dispatch between procedural station breaks. [Station guide and sample broadcasts](docs/novograd/README.md)
 - PARANOIA.NET builds fictional exhibit boards from its active case. Use `--intensity` to set its pace and alarm frequency. [Field guide and captures](docs/paranoia/README.md)
+- DUNGEON//1983 loads the Blackwater keep and the snowbound Meridian observatory in turn. The local model plays one command at a time. The game keeps the map, puzzles, inventory and score. Each ending loads a fresh adventure. [Sample adventure](docs/channel-pack/transcripts/dungeon-1983.txt)
 
 ## Troubleshooting
 

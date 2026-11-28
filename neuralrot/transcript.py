@@ -7,6 +7,7 @@ from contextlib import contextmanager
 from datetime import datetime, timezone
 
 from .art import valid_spec
+from .dungeon import valid_status
 from .novograd import valid_broadcast
 from .paranoia import valid_feed
 from .protocol import FORMATS
@@ -95,6 +96,11 @@ def valid(record, session):
         return False
     if ("case_feed" in record or performance == "paranoia") and not valid_feed(record.get("case_feed")):
         return False
+    if "dungeon" in record or performance == "lost-adventure":
+        if record["cue"] or record.get("artifact") is not None:
+            return False
+        if not valid_status(record.get("dungeon"), record.get("world")):
+            return False
     if "world" in record and not isinstance(record["world"], dict):
         return False
     if any(key in record and not isinstance(record[key], str) for key in ("label", "rot_text")):

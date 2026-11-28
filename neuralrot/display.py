@@ -135,6 +135,8 @@ class TextView:
         print(f"{text}\n", flush=True)
         if self.debug and record["theme"].get("performance") == "morse":
             print(f"[DECODE] {inline(record['input'])}", file=sys.stderr, flush=True)
+        if self.debug and record.get("dungeon") and (diagnostics := record.get("diagnostics")):
+            print(f"[PARSER] {', '.join(map(inline, diagnostics))}", file=sys.stderr, flush=True)
         if self.debug and (metrics := record.get("metrics")):
             print(f"[OLLAMA] prompt={metrics.get('prompt_eval_count', '?')} output={metrics.get('eval_count', '?')}",
                   file=sys.stderr, flush=True)
@@ -161,6 +163,8 @@ class Terminal:
         self.style = art.get("presentation", "terminal")
         self.chrome = art.get("chrome", "full")
         self.performance = art.get("performance", "dialogue")
+        self.dungeon = None
+        self.dungeon_ended = False
         self.phase = {}
         self.extra_colors = {}
         self.cut_until = 0
@@ -211,6 +215,7 @@ class Terminal:
                     fallback = ((2, 2, 2) if art["id"] == "phosphor" else
                                 (3, 3, 3) if art["id"] == "kombinat" else
                                 (1, 7, 3) if self.performance in ("novograd", "paranoia") else
+                                (3, 3, 3) if self.performance == "lost-adventure" else
                                 (6, 7, 4) if art["id"] == "siglost" else (5, 6, 4))
                     color = color if color < curses.COLORS else fallback[index - 1]
                     curses.init_pair(index, color, color_background)
@@ -283,6 +288,11 @@ class Terminal:
         if spectrum := record.get("spectrum"):
             self.scan(spectrum)
             return
+        if status := record.get("dungeon"):
+            self.dungeon = status
+            self.dungeon_ended = bool(record["world"]["ending"])
+            if self.debug:
+                self.last_plan = ", ".join(record.get("diagnostics", {}))
         label = inline(record.get("label", record["theme"][record["role"]]))
         phase = record.get("phase") or {}
         for key in ("broadcast", "case_feed"):
@@ -378,6 +388,11 @@ class Terminal:
 
         if self.performance == "paranoia":
             self.draw_mirror(put, height, width, blink, now)
+            self.window.refresh()
+            return
+
+        if self.performance == "lost-adventure":
+            self.draw_dungeon(put, height, width, primary, pale)
             self.window.refresh()
             return
 
@@ -652,6 +667,32 @@ class Terminal:
         key = "ANY KEY" if self.mode == "screensaver" else "Q EXIT"
         if width >= len(footer) + len(key) + 3:
             put(height - 1, rail - len(key), key, amber)
+
+    def draw_dungeon(self, put, height, width, primary, pale):
+        rail = width - 1
+        status = self.dungeon or {"location": self.art["name"], "score": 0, "maximum": 0, "moves": 0}
+        score = f"Score {status['score']}/{status['maximum']}  Moves {status['moves']}"
+        if rail < 46:
+            score = f"S {status['score']}  M {status['moves']}"
+        location = clip(status["location"], max(0, rail - len(score) - 3))
+        padding = max(1, rail - sum(cell_width(char) for char in location) - len(score) - 2)
+        put(0, 0, f" {location}{' ' * padding}{score} ", pale | curses.A_REVERSE)
+        gutter = 2 if width > 30 else 0
+        prompt = height >= 4 and self.mode != "replay" and not self.dungeon_ended and self.dungeon is not None
+        bottom = height - int(prompt) - int(self.debug and height >= 7)
+        rows = deque(maxlen=max(0, bottom - 2))
+        for _, _, _, text, _, _, _, _ in self.entries:
+            if rows:
+                rows.append(("", pale))
+            for paragraph in text.split("\n"):
+                ink = primary | curses.A_BOLD if paragraph.startswith("> ") else pale
+                rows.extend((line, ink) for line in wrap(paragraph, max(1, rail - 2 * gutter)))
+        for y, (line, ink) in enumerate(rows, 2):
+            put(y, gutter, line, ink)
+        if prompt:
+            put(bottom, gutter, ">", primary | curses.A_BOLD)
+        if self.debug and height >= 7:
+            put(height - 1, gutter, self.last_plan or self.model, primary)
 
     def draw_bare(self, put, height, width, pale, dim, blink):
         bodies = [(entry[3], entry[7]) for entry in self.entries]

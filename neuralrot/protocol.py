@@ -15,6 +15,7 @@ FORMATS = {
     "anonymous": "Send unattributed fragments or objects.",
     "announcement": "Issue a short public announcement, correction, or notice.",
     "fragments": "Leave fragments, lists, symbols, or unrelated pieces of language.",
+    "lost-adventure": "Record one command and its resolved scene.",
     "adventure": "Use an adventure command or a short room description.",
     "office": "Write one internal office message.",
     "private": "Write one private network message.",
@@ -25,7 +26,7 @@ METRICS = {"clock", "count", "integrity", "sector", "reality", "node", "hex"}
 
 
 def heading(style, role, name, number):
-    if style in ("anonymous", "fragments"):
+    if style in ("anonymous", "fragments", "lost-adventure"):
         return ""
     if style in ("adventure", "shell"):
         return (">" if style == "adventure" else "r00t@toy:~$") if role == "explorer" else ""

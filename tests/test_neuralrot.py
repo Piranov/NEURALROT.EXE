@@ -365,16 +365,84 @@ class IntegrationTests(unittest.TestCase):
         self.assertIn("FILE 0001    CLOCKFORK    [RESTRICTED]", replay.stdout)
         self.assertEqual(self.server.payloads, [])
 
-    def test_dungeon_protects_narration_and_preserves_commands(self):
+    def dungeon_checkpoint(self, *commands):
+        from neuralrot.dungeon import Dungeon
+        from neuralrot.performances import local_record
+
+        session = new_id()
+        game = Dungeon(session)
+        game.seed = 0
+        game.restart(1)
+        text = game.opening()
+        for command in commands:
+            text = game.resolve(command).text
+        theme = load_theme("dungeon-1983")
+        record = local_record(theme, session, 1, text, 0, 0)
+        record.update(model="qwen2.5:1.5b", dungeon=game.context_status(), world=game.snapshot())
+        archive = Archive(self.directory, load_settings())
+        with archive.writer():
+            archive.append(record)
+        return session, game
+
+    def test_dungeon_rejects_contradictions_and_preserves_command_boundaries(self):
+        session, game = self.dungeon_checkpoint()
         self.server.responses.extend([
-            (["GO NORTH"], {"done_reason": "length"}),
-            (["The stones smell of rain. Inside the recess"], {"done_reason": "length"}),
+            (["GO ", "NORTH"], {"done_reason": "length"}),
+            (["You cross the locked door and take a lantern.", " After a long"], {"done_reason": "length"}),
+            ["TAKE LANTERN"],
+            ["GO UP"],
+            ["GO NORTH"],
+            ["GO EAST"],
+            (["You hear a faint, ", "uneven tick.", " Something else"], {"done_reason": "length"}),
+            ["GO NORTH"],
         ])
-        self.cli("--theme", "dungeon-1983", "--headless", "--turns", "2")
-        move, scene = [json.loads(line) for line in next(self.directory.glob("*.jsonl")).read_text().splitlines()]
-        self.assertEqual(move["text"], "GO NORTH")
-        self.assertNotEqual(move["world"]["room"], "gate")
-        self.assertTrue(scene["text"].endswith("The stones smell of rain."))
+        run = self.cli("--resume", session, "--headless", "--turns", "6")
+        records = list(Archive(self.directory, load_settings()).records(session))
+        self.assertIn("> GO NORTH", records[1]["text"])
+        self.assertEqual(records[1]["world"]["room"], "yard")
+        self.assertNotIn("cross the locked door", run.stdout)
+        self.assertNotIn("After a long", run.stdout)
+        self.assertIn("> TAKE LANTERN\n\nYou don't see that here.", run.stdout)
+        self.assertIn("> GO UP\n\nYou can't go that way.", run.stdout)
+        self.assertIn("You hear a faint, uneven tick.", run.stdout)
+        self.assertNotIn("Something else", run.stdout)
+        self.assertIn("> GO NORTH\n\nThe iron door is locked.", run.stdout)
+        self.assertEqual(records[-1]["world"]["room"], "gallery")
+        self.assertEqual(records[-1]["world"]["objects"], game.objects)
+        self.assertTrue(all(not record.get("artifact") and not record["cue"] for record in records))
+        self.assertNotIn("WORLD EVENT", run.stdout)
+        self.assertNotIn("ROT ENGINE", run.stdout)
+        calls = len(self.server.payloads)
+        replay = self.cli("--replay", session, "--headless", "--speed", "100")
+        self.assertTrue(replay.stdout.endswith(run.stdout))
+        self.assertEqual(len(self.server.payloads), calls)
+
+    def test_resume_ended_dungeon_loads_next_tape(self):
+        session, _ = self.dungeon_checkpoint("N", "W", "JUMP INTO SPILLWAY")
+        run = self.cli("--resume", session, "--headless", "--turns", "1")
+        self.assertIn("Loading Adventure Tape B...", run.stdout)
+        self.assertIn("THE LAST MERIDIAN", run.stdout)
+        record = list(Archive(self.directory, load_settings()).records(session))[-1]
+        self.assertEqual((record["world"]["chapter"], record["dungeon"]["moves"]), (2, 0))
+        self.assertEqual(self.server.payloads, [])
+
+    def test_legacy_dungeon_replays_and_starts_a_new_tape_on_resume(self):
+        from neuralrot.performances import local_record
+
+        theme = replace(load_theme("dungeon-1983"), performance="adventure", presentation="adventure",
+                        signal="WORLD EVENT")
+        session = new_id()
+        archive = Archive(self.directory, load_settings())
+        record = local_record(theme, session, 1, "The original gate stands open.", 0, 0)
+        with archive.writer():
+            archive.append(record)
+        replay = self.cli("--replay", session, "--headless", "--speed", "100")
+        self.assertIn("The original gate stands open.", replay.stdout)
+        resumed = self.cli("--resume", session, "--headless", "--turns", "1")
+        self.assertIn("DUNGEON//1983", resumed.stdout)
+        self.assertEqual(len(archive.summaries()), 2)
+        self.assertEqual(list(archive.records(session)), [record])
+        self.assertEqual(self.server.payloads, [])
 
     def test_terminal_resize_and_interrupt_restores_tty(self):
         master, slave = pty.openpty()

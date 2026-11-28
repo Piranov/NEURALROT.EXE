@@ -1,29 +1,22 @@
 name = "DUNGEON//1983"
-line = "SUN KEEPER 1.4 / ADVENTURE TAPE A"
+line = "THE LOST ADVENTURES"
 explorer = "PLAYER"
-system = "WORLD"
-signal = "WORLD EVENT"
-palette = [214, 229, 136]
-performance = "adventure"
-presentation = "adventure"
+system = "PARSER"
+signal = "ADVENTURE TAPE"
+palette = [221, 223, 179]
+background = 0
+performance = "lost-adventure"
+presentation = "lost-adventure"
 finish_sentences = ["system"]
-chrome = "channel"
-status = "ADVENTURE TAPE A  MOVE $count  SECTOR $sector"
-seed = "Gate of the Sunken Keep. A rusted bell marks the entrance. A passage leads north."
-explorer_prompt = "You are playing an old cave adventure. Send just one short command, using the exits or objects in the current room. Move, take, unlock, inspect, use, or talk. Look for a key and a discovery. Never describe what happens after the action."
-system_prompt = "You narrate the Sunken Keep. The supplied result is already displayed. Add one short sensory detail about the current room. Keep inventory and progress exactly as supplied. Leave the room open for further exploration."
-explorer_frame = "Send a command like GO NORTH, TAKE LANTERN, OPEN DOOR, or INVENTORY."
-system_frame = "Add one sensory detail to the established result."
-mutations = ["Water reaches the lowest stair. Something rings a bell below the cistern.", "A failed lighthouse casts a beam through the jammed vault latch.", "The ferryman refuses to travel by daylight and hands you a wet map."]
-artifacts = ["map", "circuit"]
+chrome = "bare"
+seed = "INSERT ADVENTURE TAPE."
+explorer_prompt = "Play the text adventure. Reply with exactly ONE parser command, no explanation. Pick a plausible command from the list. Explore new exits, collect objects and follow clues. Leave failed commands alone until something changes."
+system_prompt = "Choose one of the supplied sensory sentences and copy it exactly. Output that single complete sentence."
 
 [sampling]
-explorer_tokens = 22
-tokens = 56
-temperature = 0.85
-artifact_every = 8
-
-[rot]
-mutate = ["The ferryman remembers a brass key in the cistern. Compare the blocked route with the new map."]
-corrupt = ["A lighthouse pulse softens the vault latch. The old dungeon map is upside down."]
-fracture = ["A second expedition reaches the same gate carrying a map of a drowned settlement."]
+explorer_tokens = 18
+tokens = 36
+temperature = 0.35
+pause = 0.62
+typing_ms = 0
+glitch_chance = 0.0

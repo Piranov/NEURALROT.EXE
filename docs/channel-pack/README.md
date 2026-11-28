@@ -34,7 +34,13 @@ Copy individual settings from [config.channel-pack.toml](../../config.channel-pa
 - **EQUATION** supports `equation_mode = "coherent"`, `"surreal"`, or `"mixed"`. Set `equation_depth` and `equation_width` to change the generated expressions. Coherent mode uses symbolic identities. Long layout rows can be cropped in narrow panes.
 - **SPECTRUM** exposes `spectrum_fps`, `spectrum_bandwidth` in kHz, `spectrum_density`, and `spectrum_noise`. The `spectrum_band` presets are `shortwave`, `amateur`, `deep-space`, `cold-war`, `extraterrestrial`, and `industrial`. All signals are simulated.
 
-Theme TOML files can set `chrome` to `full`, `channel`, or `bare`. `performance` selects the performance engine and whether it needs a model. The adventure map and toy disk live in [worlds.py](../../neuralrot/worlds.py). The themes configure style, prompts, events and pacing.
+Theme TOML files can set `chrome` to `full`, `channel`, or `bare`. `performance` selects the performance engine and whether it needs a model. The themes configure style, prompts, events and pacing. [DUNGEON//1983 rooms and puzzles](../../neuralrot/dungeon_content.py) · [Toy disk and other stateful worlds](../../neuralrot/worlds.py)
+
+## DUNGEON//1983
+
+Run `./bin/neuralrot --theme dungeon-1983` after installing Ollama and downloading the model. Watch the player explore, talk, trade and try its inventory while the status line tracks location, score and moves. One tape begins at the tide line below Blackwater Keep. The other begins at a snowbound observatory. The session seed selects the first tape and varies the route and pauses. Each new tape starts a fresh character.
+
+The game resolves every command before writing its response. The model sees the player's discoveries and can choose an atmospheric line already written for the room. Press **F** in a live run to have the player reconsider its surroundings. The game can do this on its own when the player starts repeating actions. [Live transcript excerpt](transcripts/dungeon-1983.txt)
 
 ## Automatic rotation
 
@@ -49,6 +55,6 @@ Set `weight` in a theme TOML to change how often it is picked. A weight of zero 
 
 ## Record and replay
 
-Use `--list-sessions` to find your tapes, `--replay latest` to play one, and `--resume latest` to continue it. Turn-based channels preserve their committed output. Adventures, office tickets, private memories, and the toy disk resume from their saved state. The adventures and office can insert one in-world recovery turn after repeated rejected model replies. The words generated around that state can still drift, especially with a small model.
+Use `--list-sessions` to find your tapes, `--replay latest` to play one, and `--resume latest` to continue it. Turn-based channels preserve their committed output. DUNGEON//1983 stores each command and response together with a game checkpoint. Its earlier Sun Keeper recordings still replay in their original format. Resuming a Sun Keeper recording starts a separate new tape. The office, private memories, toy disk and QUEST//UNHINGED also resume from saved state.
 
 The waterfall saves about one checkpoint per second while animating at full speed. Replay shows those checkpoints, and resume continues the saved signals and trace. `--headless --turns N` prints N captured frames for the waterfall or N transmissions for the turn-based channels. The app rotates all recordings according to its storage limits.

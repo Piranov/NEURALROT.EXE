@@ -248,12 +248,12 @@ def generation(backend, messages, role, labels, rejected, seal, instructions, *,
     return inbox, stopped, worker
 
 
-def read_segment(backend, view, messages, labels, rejected, *, token_limit=None):
-    """Wait for a complete reading while keeping the terminal responsive."""
+def read_segment(backend, view, messages, labels, rejected, *, token_limit=None, role="system", finish_sentences=True):
+    """Wait for an accepted segment while keeping the terminal responsive."""
     backend.start()
     inbox, stopped, worker = generation(
-        backend, messages, "system", labels, rejected, False, instruction_spans(messages[0]["content"]),
-        finish_sentences=True, token_limit=token_limit,
+        backend, messages, role, labels, rejected, False, instruction_spans(messages[0]["content"]),
+        finish_sentences=finish_sentences, token_limit=token_limit,
     )
     try:
         while True:

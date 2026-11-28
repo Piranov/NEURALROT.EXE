@@ -14,6 +14,7 @@ from pathlib import Path
 
 from .backend import BackendError, ModelMissing, Ollama, ServerUnavailable
 from .display import with_terminal
+from .dungeon_live import dungeon_live
 from .engine import Dialogue, live
 from .novograd import load_station, novograd_live
 from .paranoia import INTENSITIES, load_network, paranoia_live
@@ -70,7 +71,7 @@ def playback(view, first, records, speed):
         view.seek(first["turn"] - 1)
     for record in itertools.chain((first,), records):
         view.wait(max(0, anchor + record["started"] / speed - time.monotonic()))
-        if record.get("spectrum"):
+        if record.get("spectrum") or record.get("dungeon"):
             view.commit(record)
             continue
         role = record["role"]
@@ -125,11 +126,13 @@ def run_session(theme, settings, archive, session, retained, args):
             view.seek(retained[0]["turn"] - 1)
             for record in retained:
                 view.commit(record)
-        elif not view.interactive and (args.debug or theme.performance not in ("morse", "equations", "cats")):
+        elif not view.interactive and (args.debug or theme.performance not in ("morse", "equations", "cats", "lost-adventure")):
             details = f" / {archived_model}" if args.debug else ""
             print(f"NEURALROT.EXE {inline(theme.name)} / {session}{details}", file=sys.stderr, flush=True)
         if theme.performance == "spectrum":
             return spectrum_live(theme, settings, archive, view, session, args.turns, last, deadline)
+        if theme.performance == "lost-adventure":
+            return dungeon_live(theme, settings, backend, archive, view, session, args.turns, retained, deadline)
         if station:
             return novograd_live(theme, settings, backend, archive, view, session, args.turns, retained, deadline, station)
         if mirror:
@@ -245,6 +248,10 @@ def main():
                 theme = pick_theme(offline=offline)
             else:
                 theme = load_theme(overrides["theme"] or settings.theme)
+            if retained and theme.performance == "lost-adventure" and not retained[-1].get("dungeon"):
+                if args.debug:
+                    print("DUNGEON//1983: starting a new tape from the legacy recording", file=sys.stderr)
+                session, retained = new_id(), []
             while True:
                 settings = load_settings(args.settings, theme_defaults=theme.sampling,
                                          **(overrides | {"theme": theme.id}))

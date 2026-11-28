@@ -29,7 +29,7 @@ MODELS = ROOT / ".runtime/models"
 SLUG = re.compile(r"[a-z0-9][a-z0-9-]{0,31}")
 MODEL_ID = re.compile(r"[a-zA-Z0-9][a-zA-Z0-9_./:-]{0,127}")
 PERFORMANCES = {
-    "dialogue": "required", "adventure": "required", "ledger": "required", "romance": "required",
+    "dialogue": "required", "adventure": "required", "lost-adventure": "required", "ledger": "required", "romance": "required",
     "irc": "required", "shell": "required", "cats": "optional", "morse": "optional",
     "equations": "none", "spectrum": "none", "novograd": "required", "paranoia": "required",
 }
@@ -243,7 +243,8 @@ def load_theme(theme_id):
         or any(role not in ("explorer", "system") for role in finish)
     ):
         raise ValueError(f"{path}: finish_sentences must be boolean or a list of roles")
-    if not isinstance(theme.mutations, list) or not int(theme.backend_policy == "required") <= len(theme.mutations) <= 32 or any(
+    min_mutations = int(theme.backend_policy == "required" and theme.performance != "lost-adventure")
+    if not isinstance(theme.mutations, list) or not min_mutations <= len(theme.mutations) <= 32 or any(
         not isinstance(item, str) or not 1 <= len(item) <= 160 for item in theme.mutations
     ):
         raise ValueError(f"{path}: expected 1–32 mutation strings up to 160 characters")
