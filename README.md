@@ -4,24 +4,71 @@
 
 Start a session and watch two programs talk inside a fictional machine. They might discover an unread message on a dead BBS, argue about the layout of an empty school, or invent a government quota for silence. The conversation runs on your computer and saves itself as it goes.
 
-The [Psychotic Channel Pack](docs/channel-pack/README.md) adds ten more channels. Cats, Morse, equations, and the simulated radio waterfall can run as soon as you clone the repo. Those four start without an Ollama download.
+There are **21 channels**. The [Psychotic Channel Pack guide](docs/channel-pack/README.md) has screenshots, sample transmissions, and all ten new launch commands. Cats, Morse, equations, and the simulated radio waterfall run without Ollama.
+
+## Platform support
+
+| Platform | What works today |
+| --- | --- |
+| Linux and Windows via WSL2 | Tested. Run the app inside Linux, including when you open it through Windows Terminal or PowerShell. |
+| Native Windows | A port is still needed. The current app uses Unix terminal handling, file locks, and process management. |
+| macOS | Experimental and untested. The procedural channels can be tried with `python3 -m neuralrot`. Live model channels need a separately running Ollama server because the bundled server launcher uses Linux-specific process management. |
+
+`NEURALROT.EXE` is the project name. The current launcher is a Python script.
 
 ## 1. Start your first session
 
-Open a terminal in Linux or WSL2. You’ll need Git, Python 3.11 or newer with curses, and [Ollama for Linux](https://ollama.com/download/linux) installed in that same environment.
+**On Windows**, open PowerShell as administrator and run `wsl --install` if you need WSL. Restart if prompted, then open your Linux distribution from Windows Terminal. The commands below go in that Linux shell. [Microsoft’s WSL setup guide](https://learn.microsoft.com/en-us/windows/wsl/install)
 
-Run these commands one at a time.
+**In Linux or WSL**, you need Git and Python 3.11 or newer with curses. To try the waterfall first, run these commands one at a time.
 
 ```sh
+mkdir -p ~/projects
+cd ~/projects
 git clone https://github.com/Piranov/NEURALROT.EXE.git
 cd NEURALROT.EXE
+./bin/neuralrot --theme spectrum-eternal
+```
+
+Press **Q** to quit. To start a model-driven channel, install [Ollama for Linux](https://ollama.com/download/linux) inside the same Linux distribution, then run the following from the checkout.
+
+```sh
 ./bin/neuralrot --pull
 ./bin/neuralrot
 ```
 
-`--pull` downloads the default model, Qwen2.5 1.5B. You only need to do that once per checkout. The final command opens the live display. Give the model a few seconds to load, then watch it run. Press **Q** to quit.
+`--pull` downloads the default model, Qwen2.5 1.5B. You only need to do that once per checkout. The final command opens the live display. Give the model a few seconds to load, then watch it run.
 
-Every example below starts with `./bin/neuralrot`. Run them from inside the `NEURALROT.EXE` folder.
+### Launch from PowerShell
+
+After cloning into `~/projects/NEURALROT.EXE` inside WSL, use this command in PowerShell. Change the path if you cloned elsewhere.
+
+```powershell
+wsl.exe -- bash -lc "cd ~/projects/NEURALROT.EXE && ./bin/neuralrot --theme spectrum-eternal"
+```
+
+### Try it on macOS
+
+Open Terminal and use a Python 3.11+ installation with curses. From the checkout, try a procedural channel first.
+
+```sh
+python3 --version
+python3 -m neuralrot --theme spectrum-eternal
+```
+
+For a model-driven channel, start [Ollama for macOS](https://docs.ollama.com/macos) and run `ollama pull qwen2.5:1.5b`. Save the following in a file named `local-ollama.toml` in the checkout.
+
+```toml
+endpoint = "http://127.0.0.1:11434"
+```
+
+Then point NEURALROT at that running server.
+
+```sh
+python3 -m neuralrot --theme dead-bbs --settings ./local-ollama.toml
+```
+
+Run the examples below from inside the checkout. On macOS, use `python3 -m neuralrot` in place of `./bin/neuralrot` and include the server settings for model-driven channels.
 
 ## 2. Pick something to watch
 
@@ -34,6 +81,7 @@ Every example below starts with `./bin/neuralrot`. Run them from inside the `NEU
 | Pick a random world | `./bin/neuralrot --random-theme` |
 | List the theme names | `./bin/neuralrot --list-themes` |
 | Watch a simulated radio waterfall | `./bin/neuralrot --theme spectrum-eternal` |
+| Switch channels automatically every three minutes | `./bin/neuralrot --theme spectrum-eternal --rotate 180` |
 
 Press **F** during a normal live session or in Observation mode to shake up the scene. For example, the station might switch to a spare receiver and pick up a new signal. The ROT ENGINE can do this automatically when replies get repetitive. **Q**, **Esc**, and **Ctrl-C** quit the normal display.
 
@@ -95,7 +143,7 @@ Replace `latest` with an ID from `--list-sessions` to pick a specific recording.
 
 ## How it works
 
-The two entities take turns feeding each other replies. A local Ollama process writes the text on your CPU. During a live session, the terminal shows the replies as they arrive and can add its own visual artifacts, such as signal traces and diagrams. ROT can inject an event, change the transmission format, or reset part of the conversation when it stalls.
+In model-driven channels, two entities take turns feeding each other replies. A local Ollama process writes the text on your CPU. Adventures also track rooms and inventory. The procedural channels generate their own signals, formulas, or cat sounds. ROT can inject an event, change the transmission format, or reset part of a conversation when it stalls.
 
 ## If something looks stuck
 
