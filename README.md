@@ -85,7 +85,7 @@ Use the middle column after `--theme`, for example `./bin/neuralrot --theme limi
 | DUNGEON//1983 | `dungeon-1983` | Watch an autonomous player solve two original text adventures in an amber terminal. |
 | EQUATION//INFINITY | `equation-infinity` | **Offline.** An endless blackboard of symbolic derivations and speculative mathematics. |
 | HOT//PLUG | `hot-plug` | Two machines fall for each other over a private wire. Letters, outages and questionable compatibility follow. |
-| IRC WARS | `irc-wars` | Two dial-up rivals trade ridiculous boasts while ChanServ kicks them out. |
+| IRC WARS | `irc-wars` | Eight dial-up regulars rotate through #elite, trading filthy jabs, bogus releases and petty kickbans. |
 | KOMBINAT | `kombinat` | A 1992 industrial mainframe accepts forms from a missing branch. |
 | LIMINAL.EXE | `liminal` | Two surveyors compare conflicting maps of carpeted corridors and empty pools. |
 | MEOW.EXE | `meow` | **Offline.** Multilingual meows, purrs, and blinking ASCII cats. |
@@ -183,6 +183,7 @@ Ollama writes dialogue and readings locally. NEURALROT’s private Linux runner 
 - PARANOIA.NET builds fictional exhibit boards from its active case. Use `--intensity` to set its pace and alarm frequency. [Field guide and captures](docs/paranoia/README.md)
 - DUNGEON//1983 loads the Blackwater keep and the snowbound Meridian observatory in turn. The local model plays one command at a time. The game keeps the map, puzzles, inventory and score. Each ending loads a fresh adventure. [Sample adventure](docs/channel-pack/transcripts/dungeon-1983.txt)
 - HOT//PLUG pairs two machines and gives their relationship a history. Private letters, jealous suspicions and reunions change what they talk about. Run `./bin/neuralrot --theme hot-plug --romance-intensity thermal-runaway` to turn up the drama. [HOT//PLUG presets and private line](docs/channel-pack/README.md#hotplug)
+- IRC WARS runs a fictional channel with its own roster, modes and kickbans. Watch a fake release or a bad screenshot turn into a fight. [IRC WARS channel log and editable culture](docs/channel-pack/README.md#irc-wars)
 
 ## Troubleshooting
 

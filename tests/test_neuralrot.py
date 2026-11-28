@@ -508,6 +508,49 @@ class IntegrationTests(unittest.TestCase):
         self.assertIn(rows[4]["world"]["term"], self.server.payloads[-1]["messages"][-1]["content"])
         self.assertNotIn("retuned:", run.stdout)
 
+    def test_irc_channel_keeps_short_replies_and_replays_and_resumes(self):
+        self.server.responses.extend([
+            (["w", "tf"], {"done_reason": "stop", "eval_count": 40}),
+            ["Perhaps you've mastered the advanced system."],
+            (["read the damn file.", " and you"], {"done_reason": "length"}),
+            ["show me that thing dumbass"],
+        ])
+        run = self.cli("--theme", "irc-wars", "--headless", "--turns", "21")
+        self.assertIn("> wtf", run.stdout.lower())
+        self.assertIn("read the damn file", run.stdout.lower())
+        self.assertNotIn("and you", run.stdout)
+        self.assertNotIn("Perhaps", run.stdout)
+        self.assertNotIn("Channel log:", run.stdout)
+        self.assertNotIn("WORLD EVENT", run.stdout)
+        archive = Archive(self.directory, load_settings())
+        session = archive.summaries()[0]
+        before = list(archive.records(session))
+        self.assertEqual(len(before), 21)
+        self.assertTrue(any(r["diagnostics"].get("channel copy") for r in before))
+        self.assertTrue(any(r["diagnostics"].get("kept complete unit") for r in before))
+        self.assertTrue(all(not record["cue"] and not record.get("artifact") for record in before))
+        resumed = self.cli("--resume", session, "--headless", "--turns", "1")
+        calls = len(self.server.payloads)
+        after = list(archive.records(session))
+        self.assertEqual(len(after), 22)
+        self.assertEqual(after[:-1], before)
+        self.assertIn(after[-1]["world"]["round"], (before[-1]["world"]["round"], before[-1]["world"]["round"] + 1))
+        self.assertEqual(self.cli("--headless", "--replay", session, "--speed", "100").stdout, run.stdout + resumed.stdout)
+        self.assertEqual(len(self.server.payloads), calls)
+
+    def test_legacy_irc_recording_replays_in_the_original_format(self):
+        from neuralrot.performances import local_record
+
+        theme = replace(load_theme("irc-wars"), performance="irc", presentation="irc", system="Ph4nt0m")
+        session = new_id()
+        archive = Archive(self.directory, load_settings())
+        record = local_record(theme, session, 1, "old channel log", 0, 0)
+        with archive.writer():
+            archive.append(record)
+        replay = self.cli("--replay", session, "--headless", "--speed", "100")
+        self.assertIn("<Ph4nt0m> old channel log", replay.stdout)
+        self.assertEqual(self.server.payloads, [])
+
     def test_terminal_resize_and_interrupt_restores_tty(self):
         master, slave = pty.openpty()
         self.addCleanup(os.close, master)

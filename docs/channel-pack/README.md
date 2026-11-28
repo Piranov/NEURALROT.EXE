@@ -54,6 +54,12 @@ Run `./bin/neuralrot --theme hot-plug` after installing Ollama and downloading t
 
 The cast, vocabulary, episode weights and line notices live in one TOML file. Copy the entire file to `~/.config/neuralrot/hot-plug.toml` on Linux or WSL to edit your own lineup. `neuralrot --config` shows where to find your config directory. [Editable HOT//PLUG catalog](../../themes/hot-plug/line.toml) · [Live transcript excerpt](transcripts/hot-plug.txt)
 
+## IRC WARS
+
+Run `./bin/neuralrot --theme irc-wars` after installing Ollama and downloading the model. The fictional #elite channel starts with five of its eight regulars. They drift between arguments, post fake evidence, and lose their privileges. A kicked nick stays out until it rejoins. Press **F** to change the argument. A wide terminal shows the nicklist, and `--no-art` hides the handmade pastes. Server names, lag and DCC offers are simulated locally.
+
+The catalog contains the fictional participants, typing styles, 22 arguments and a vocabulary pool. To edit your own channel, copy the entire file to `~/.config/neuralrot/irc-wars.toml` on Linux or WSL. `neuralrot --config` shows where to find your config directory. [Editable channel catalog](../../themes/irc-wars/channel.toml) · [Live channel excerpts](transcripts/irc-wars.txt)
+
 ## Automatic rotation
 
 ```sh
@@ -70,5 +76,7 @@ Set `weight` in a theme TOML to change how often it is picked. A weight of zero 
 Use `--list-sessions` to find your tapes, `--replay latest` to play one, and `--resume latest` to continue it. Turn-based channels preserve their committed output. DUNGEON//1983 stores each command and response together with a game checkpoint. Its earlier Sun Keeper recordings still replay in their original format. Resuming a Sun Keeper recording starts a separate new tape. The office, private memories, toy disk and QUEST//UNHINGED also resume from saved state.
 
 HOT//PLUG retains the pairing, the chosen preset and its shared memories when you resume. Older NODE_01/NODE_02 tapes still replay in their original format. Resuming one starts a separate private line with a new pairing.
+
+IRC WARS resumes the current argument, membership, nicknames, mode and pending returns. Older IRC WARS recordings replay in their original format. Resuming one opens a separate channel session.
 
 The waterfall saves about one checkpoint per second while animating at full speed. Replay shows those checkpoints, and resume continues the saved signals and trace. `--headless --turns N` prints N captured frames for the waterfall or N transmissions for the turn-based channels. The app rotates all recordings according to its storage limits.

@@ -8,6 +8,7 @@ from datetime import datetime, timezone
 
 from .art import valid_spec
 from .dungeon import valid_status
+from .irc_channel import valid_scene as valid_irc_scene, valid_state as valid_irc_state
 from .novograd import valid_broadcast
 from .paranoia import valid_feed
 from .protocol import FORMATS
@@ -97,6 +98,15 @@ def valid(record, session):
         return False
     if ("case_feed" in record or performance == "paranoia") and not valid_feed(record.get("case_feed")):
         return False
+    if "irc" in record or performance == "irc-channel":
+        scene, state = record.get("irc"), record.get("world")
+        if (record["cue"] or record.get("artifact") is not None or not valid_irc_scene(scene)
+                or not valid_irc_state(state) or record["text"] != scene["body"] or scene["modes"] != state["modes"]):
+            return False
+        if {(nick, op) for nick, op, _ in scene["users"]} != {
+            (state["nicks"][actor], actor in state["ops"]) for actor in state["members"]
+        }:
+            return False
     if "romance" in record or performance == "romance-link":
         scene, state = record.get("romance"), record.get("world")
         if (record["cue"] or record.get("artifact") is not None or not valid_romance_scene(scene)

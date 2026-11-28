@@ -8,6 +8,7 @@ from functools import lru_cache
 from itertools import groupby
 
 from .art import plate
+from .irc_channel import ROOM as IRC_ROOM, SERVER as IRC_SERVER, packet_lines
 from .novograd import programme_heading
 from .novograd_art import INK, artwork, ascii_text
 from .paranoia import feed_heading, feed_slug
@@ -109,6 +110,14 @@ class TextView:
             print(f"[{status}] {inline(detail)}", file=sys.stderr, flush=True)
 
     def commit(self, record):
+        if scene := record.get("irc"):
+            hour, minute = divmod(scene["minute"], 60)
+            nick, lines = packet_lines(scene, self.procedural)
+            prefix = f"[{hour:02d}:{minute:02d}] {nick} "
+            print(prefix + ("\n" + " " * len(prefix)).join(lines), flush=True)
+            if self.debug and (diagnostics := record.get("diagnostics")):
+                print(f"[LOCALNET] {', '.join(map(inline, diagnostics))}", file=sys.stderr, flush=True)
+            return
         label = inline(record.get("label", record["theme"][record["role"]]))
         style = record.get("format", record["theme"].get("presentation", "terminal"))
         if record["cue"]:
@@ -218,7 +227,7 @@ class Terminal:
                     curses.use_default_colors()
                 background = art.get("background", -1)
                 if background >= curses.COLORS:
-                    background = curses.COLOR_BLACK if self.performance in ("novograd", "paranoia", "romance-link") else -1
+                    background = curses.COLOR_BLACK if self.performance in ("novograd", "paranoia", "romance-link", "irc-channel") else -1
                 color_background = background if background >= 0 or hasattr(curses, "use_default_colors") else curses.COLOR_BLACK
                 for index, color in enumerate(art["palette"], start=1):
                     fallback = ((2, 2, 2) if art["id"] == "phosphor" else
@@ -226,12 +235,14 @@ class Terminal:
                                 (1, 7, 3) if self.performance in ("novograd", "paranoia") else
                                 (3, 3, 3) if self.performance == "lost-adventure" else
                                 (5, 6, 7) if self.performance == "romance-link" else
+                                (6, 7, 4) if self.performance == "irc-channel" else
                                 (6, 7, 4) if art["id"] == "siglost" else (5, 6, 4))
                     color = color if color < curses.COLORS else fallback[index - 1]
                     curses.init_pair(index, color, color_background)
                     self.colors[index - 1] = curses.color_pair(index)
                 if background >= 0:
                     window.bkgd(" ", self.colors[-1])
+                self.color_background = color_background
                 extra_ink = INK if self.performance == "novograd" else MIRROR_INK if self.performance == "paranoia" else {}
                 for index, (ink, (color, fallback)) in enumerate(extra_ink.items(), start=4):
                     if index < curses.COLOR_PAIRS:
@@ -309,7 +320,9 @@ class Terminal:
         phase = record.get("phase") or {}
         if record.get("romance") and self.debug:
             self.last_plan = ", ".join(map(inline, record.get("diagnostics", {})))
-        for key in ("broadcast", "case_feed", "romance"):
+        if record.get("irc") and self.debug:
+            self.last_plan = ", ".join(map(inline, record.get("diagnostics", {})))
+        for key in ("broadcast", "case_feed", "romance", "irc"):
             if key in record:
                 phase = {key: record[key]}
                 break
@@ -412,6 +425,11 @@ class Terminal:
 
         if self.performance == "romance-link":
             self.draw_romance(put, height, width, blink)
+            self.window.refresh()
+            return
+
+        if self.performance == "irc-channel":
+            self.draw_irc(put, height, width, primary, pale, dim)
             self.window.refresh()
             return
 
@@ -686,6 +704,83 @@ class Terminal:
         key = "ANY KEY" if self.mode == "screensaver" else "Q EXIT"
         if width >= len(footer) + len(key) + 3:
             put(height - 1, rail - len(key), key, amber)
+
+    def irc_color(self, index, fallback):
+        if index not in self.extra_colors:
+            ink = fallback
+            pair = 8 + len(self.extra_colors)
+            if hasattr(self, "color_background") and pair < curses.COLOR_PAIRS:
+                color = index if index < curses.COLORS else (2, 3, 5, 6, 7, 4)[(pair - 8) % 6]
+                try:
+                    curses.init_pair(pair, color, self.color_background)
+                    ink = curses.color_pair(pair)
+                except curses.error:
+                    pass
+            self.extra_colors[index] = ink
+        return self.extra_colors[index]
+
+    def draw_irc(self, put, height, width, cyan, pale, dim):
+        bold = curses.A_BOLD
+        records = [entry[7]["irc"] for entry in self.entries if "irc" in entry[7]]
+        scene = records[-1] if records else {}
+        rail = width - 1
+        names = scene.get("users", ())
+        modes = scene.get("modes", "+nt")
+        title = f" IRC WARS | {IRC_SERVER} | {IRC_ROOM} [{modes}]" if width >= 53 else f" IRC WARS | {IRC_ROOM} [{modes}]"
+        put(0, 0, title.ljust(rail), cyan | bold | curses.A_REVERSE)
+        if height >= 6:
+            put(1, 1, f"{IRC_ROOM}: {scene.get('topic', 'no lamers')}", pale)
+        top = 2 if height >= 6 else 1
+        footer = height >= 4
+        room = max(0, height - top - int(footer))
+        sidebar = width >= 100 and room >= 10
+        columns = rail - 21 if sidebar else rail
+        sections = deque()
+        used = 0
+        for packet in reversed(records):
+            hour, minute = divmod(packet["minute"], 60)
+            timestamp = f"[{hour:02d}:{minute:02d}] "
+            nick, lines = packet_lines(packet, self.procedural and columns >= 37 and room >= 8)
+            nickname = self.irc_color(packet["color"], cyan) if packet["nick"] else cyan
+            body_ink = pale if packet["kind"] in ("chat", "paste", "action") else cyan
+            head = len(timestamp) + len(nick) + 1
+            separate = columns - head < 7
+            indent = min(2, columns - 1) if separate else head
+            span = max(1, columns - indent - 1)
+            body = list(wrap(lines[0], span))
+            section = [[(0, timestamp, dim), (len(timestamp), nick, nickname | bold)]]
+            if not separate:
+                section[0].append((indent, body.pop(0), body_ink))
+            section.extend([[(indent, line, body_ink)] for line in body])
+            if len(section) + len(lines) - 1 <= room - used and all(len(line) <= span for line in lines[1:]):
+                section.extend([[(indent, line, nickname)] for line in lines[1:]])
+            if used and len(section) + used > room:
+                break
+            sections.appendleft(section[:room])
+            used += len(section)
+        y = top
+        for section in sections:
+            for row in section:
+                for col, value, ink in row:
+                    put(y, col, value, ink)
+                y += 1
+        if sidebar:
+            for y in range(top, height - 1):
+                put(y, columns, "│", dim)
+            put(top, columns + 2, "NICKS", cyan | bold)
+            for y, (nick, op, color) in enumerate(names, top + 2):
+                if y >= height - 1:
+                    break
+                put(y, columns + 2, ("@" if op else " ") + nick, self.irc_color(color, pale))
+        if footer:
+            ops = sum(op for _, op, _ in names)
+            hour, minute = divmod(scene.get("minute", 151), 60)
+            lag = scene.get("lag", 0)
+            status = (f" [{hour:02d}:{minute:02d}] [{IRC_ROOM}] [{len(names)} users, {ops} ops] [Lag: {lag}ms]"
+                      if width >= 59 else f" {IRC_ROOM} | {len(names)}u {ops}o | {lag}ms")
+            if self.debug and width >= 75:
+                status += "  " + self.model + "  " + self.last_plan
+            put(height - 1, 0, status.ljust(rail), cyan | curses.A_REVERSE)
 
     def draw_romance(self, put, height, width, blink):
         pink, lavender, cream = self.colors

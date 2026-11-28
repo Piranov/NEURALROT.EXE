@@ -1,0 +1,342 @@
+# Fictional channel cast, argument evidence, and period-style language.
+
+[pools]
+reactions = ["lol", "stfu", "wtf", "owned", "bullshit", "lame", "rtfm", "n00b", "so", "nope", "pwned", "lmao", "rofl", "sure", "k", "nah", "lamer", "jesus fuck", "gtfo", "oh", "uh huh", "lmao no", "right lol", "who asked", "nice try", "ur kidding", "what now", "it broke", "show us", "citation needed", "and?", "incredible bullshit", "read it", "bzzzt", "as if", "try again", "h4x0r my ass"]
+proof = ["pics or it didnt happen", "screenshot or stfu", "paste the line u coward", "show the damn file", "where's the nfo dumbass", "prove it without counting the wallpaper", "who the fuck checked that", "which disk exactly", "name one byte of it", "put the log where everyone can see", "ur gonna need a better lie", "does it work without the screenshot", "thats a hell of a way to spell prove it", "the whole fucking line please", "paste it or im calling dupe", "even the eggdrop wants proof", "ur bnc doesn't count as a witness"]
+insults = ["u absolute muppet", "1337 my ass", "eat a floppy", "kiss my beige tower", "script kiddie with delusions", "go back to #help", "delete ur signature", "nobody asked the help window", "rtfm asshole", "eat shit, start with the readme", "keep your 0day screenshot", "ur a clone of a worse lamer", "gtfo with that lame rip", "shut it, download boy", "talks like a mIRC script", "nice shell account, did it come with crayons", "terminally full of shit"]
+notices = ["read the topic before asking for +o", "xdcc queue closed. yes this means you", "fserve slots full of imaginary customers", "re-pre in progress. do not ask about disc 14", "eggdrop log rotated after excessive bullshit", "the courier has disconnected his own brain", "0day directory moved to the recycle bin"]
+quits = ["someone picked up the handset", "mom needs the phone", "brb floppy jam", "dialup ate my homework", "sleep. allegedly", "parental reboot", "lost carrier", "this channel sucks"]
+samples = ["someone: my os fits in one txt\nreply: thats a fucking readme", "someone: its an ansi duck\nreply: ur duck has teeth idiot", "someone: did u test it\nreply: i tested the icon", "someone: stop changing the topic\nreply: make me", "someone: nice try h4x0r\nreply: go patch ur wallpaper", "someone: it runs at 8 billion fps\nreply: thats the file size dumbass", "someone: missing disk 4\nreply: read the fucking nfo"]
+jargon = ["lamer", "n00b", "1337", "h4x0r", "script kiddie", "warez", "phreak", "r00t", "owned", "pwned", "stfu", "rtfm", "gtfo", "lmao", "rofl", "wtf", "k-line", "kickban", "op", "deop", "netsplit", "clone", "flood", "lag", "ping timeout", "xdcc", "fserve", "bnc", "dcc", "eggdrop", "mIRC script", "nfo", "release group", "scene", "pre", "dupe", "nuked", "lame rip", "ansi", "distro", "shell account", "0day", "dialup", "56k", "ISDN", "cracktro", "sysop", "zmodem", "vhost", "halfop", "highlight", "botnet of toasters"]
+
+[[people]]
+id = "op"
+nick = "vex"
+archetype = "operator"
+voice = "treats a channel mode like a personal weapon; deadpan lowercase"
+client = "BitchX"
+bias = "+o"
+weight = 8
+color = 10
+slang = 0.45
+caps = 0.08
+rivals = ["w4recat", "patch"]
+reactions = ["democracy", "read the topic asshole", "op is a state of mind"]
+
+[[people]]
+id = "kid"
+nick = "b1tcrash"
+archetype = "script kiddie"
+voice = "lies confidently; says ur and yells when cornered"
+client = "mIRC"
+bias = "Win98"
+weight = 12
+color = 11
+slang = 0.8
+caps = 0.23
+rivals = ["patch", "hex8"]
+reactions = ["owned", "suck it", "its my beta"]
+
+[[people]]
+id = "unix"
+nick = "patch"
+archetype = "Unix elitist"
+voice = "dry corrections, exact filenames; hates rounded numbers"
+client = "irssi"
+bias = "FreeBSD"
+weight = 12
+color = 14
+slang = 0.12
+caps = 0.02
+rivals = ["b1tcrash", "bytegrub"]
+reactions = ["read the manpage", "thats a different file", "no. count again"]
+
+[[people]]
+id = "warez"
+nick = "w4recat"
+archetype = "release grouch"
+voice = "swears about missing discs and dumb requests; typing in a hurry"
+client = "BitchX"
+bias = "fserve"
+weight = 10
+color = 13
+slang = 0.68
+caps = 0.06
+rivals = ["vex", "bytegrub"]
+reactions = ["read the fucking nfo", "where is disk 4", "dont ask me for it"]
+
+[[people]]
+id = "troll"
+nick = "bytegrub"
+archetype = "troll"
+voice = "switches sides; weaponizes stupid questions; lactose-dry"
+client = "EPIC"
+bias = "BNC"
+weight = 12
+color = 9
+slang = 0.58
+caps = 0.11
+rivals = ["patch", "w4recat"]
+reactions = ["pics or bullshit", "whats a file", "source: ur ass"]
+
+[[people]]
+id = "lurker"
+nick = "dust"
+archetype = "lurker"
+voice = "rarely speaks; devastating tiny observations"
+client = "irssi"
+bias = "read only"
+weight = 2
+color = 12
+slang = 0.1
+caps = 0.01
+rivals = ["b1tcrash", "vex"]
+reactions = ["saw that", "it says demo", "he did it again"]
+
+[[people]]
+id = "demo"
+nick = "hex8"
+archetype = "demoscener"
+voice = "treats file size as a moral issue; clipped assembly pedantry"
+client = "EPIC"
+bias = "ANSI"
+weight = 9
+color = 12
+slang = 0.38
+caps = 0.07
+rivals = ["b1tcrash", "w4recat"]
+reactions = ["its a scrolltext", "more bytes than talent", "learn to count"]
+
+[[people]]
+id = "new"
+nick = "spork_"
+archetype = "new guy"
+voice = "asks the obvious wrong question until somebody snaps"
+client = "mIRC"
+bias = "help window"
+weight = 5
+color = 10
+slang = 0.73
+caps = 0.14
+rivals = ["vex", "bytegrub"]
+reactions = ["is that free", "what folder lol", "whats the topic"]
+
+[[topics]]
+id = "stolen-nfo"
+subject = "stolen nfo art"
+claim = "i drew the skull in RIVET.NFO"
+rebuttal = "ur skull still has my initials"
+evidence = "the skull spells HEX8 with its teeth"
+sides = ["original art", "ripped from a pack"]
+event = "paste"
+jabs = ["same crooked tooth dumbass", "the copyright notice is a skull too", "did u draw the typo as well"]
+
+[[topics]]
+id = "dupe-disc"
+subject = "disc 14 twice"
+claim = "i fixed disk fourteen in the repack"
+rebuttal = "u uploaded disk fourteen twice"
+evidence = "both disks are called disc14-final-final"
+sides = ["repack", "dupe"]
+event = "dcc"
+jabs = ["put it in alphabetical order next time", "two disk fourteens zero disk fifteen", "nice collection of the same zip"]
+
+[[topics]]
+id = "kernel"
+subject = "linux vs windows"
+claim = "win98 never crashes on my box"
+rebuttal = "u reboot before the blue screen loads"
+evidence = "the uptime screenshot says 00:00"
+sides = ["Win98", "Linux"]
+event = "mode"
+jabs = ["uptime measured in reboots", "thats a shutdown screen genius", "rtfm before u blame the penguin"]
+
+[[topics]]
+id = "editors"
+subject = "vim vs emacs"
+claim = "vim is faster if u cant exit it"
+rebuttal = "emacs already finished ur homework"
+evidence = "the prestige screenshot is an empty buffer"
+sides = ["vim", "Emacs"]
+event = "action"
+jabs = ["its a blank file u clown", "ur editor has its own editor", "looks like u escaped the buffer"]
+
+[[topics]]
+id = "distro"
+subject = "slackware vs debian"
+claim = "slackware boots with no boot menu"
+rebuttal = "that is because u deleted the boot menu"
+evidence = "the screenshot ends at a blinking underscore"
+sides = ["Slackware", "Debian"]
+event = "ping"
+jabs = ["he invented a black screen", "zero packages zero users", "ur boot menu is an apology letter"]
+
+[[topics]]
+id = "bsd"
+subject = "bsd superiority"
+claim = "freebsd beat linux at doing nothing"
+rebuttal = "u ran the test with the cable out"
+evidence = "the network test is a solitaire window"
+sides = ["FreeBSD", "Linux"]
+event = "ops"
+jabs = ["solitaire uptime champion", "it beat a disconnected cable lol", "tabs out and calls that a benchmark"]
+
+[[topics]]
+id = "ansi-ascii"
+subject = "ansi vs ascii"
+claim = "my ansi skull is pure ascii"
+rebuttal = "it turns to ass if i turn off color"
+evidence = "the black-and-white screenshot just says teeth"
+sides = ["ANSI", "ASCII"]
+event = "paste"
+jabs = ["nice black rectangle", "more colors than teeth", "paint bucket with a superiority complex"]
+
+[[topics]]
+id = "modem"
+subject = "modem bench"
+claim = "my 56k does eight megs uphill"
+rebuttal = "u measured the size of the error dialog"
+evidence = "the chart is labeled bytes per tantrum"
+sides = ["56k", "ISDN"]
+event = "split"
+jabs = ["thats a bitmap u donkey", "speed limit one handset", "nice ping from inside ur own house"]
+
+[[topics]]
+id = "release"
+subject = "nuked release"
+claim = "FISHBOX.2001 is a proper release"
+rebuttal = "its a slideshow of a zip file"
+evidence = "the nuke reason is ADVANCED FILE EXTENSION"
+sides = ["proper", "nuked"]
+event = "kick"
+jabs = ["nuked for being a screenshot", "pre'd a folder shortcut", "that release has a disc zero and no discs"]
+
+[[topics]]
+id = "editor-war"
+subject = "mirc vs irssi"
+claim = "my mIRC script wrote its own nfo"
+rebuttal = "its the away message with extra caps"
+evidence = "the changelog says made the text green"
+sides = ["mIRC", "irssi"]
+event = "flood"
+jabs = ["nice green shit m8", "script of the year if the year is 1900", "spammed your own away message"]
+
+[[topics]]
+id = "os"
+subject = "homebrew os"
+claim = "wrote an os last night fits in one txt"
+rebuttal = "its a readme with a startup sound"
+evidence = "the entire boot sequence is a wav of a door slam"
+sides = ["custom OS", "a text file"]
+event = "collision"
+jabs = ["ur scheduler is a door", "boot from a text file lol", "needs a filesystem for all one files"]
+
+[[topics]]
+id = "markup"
+subject = "html is a compiler"
+claim = "wrote my own compiler in html"
+rebuttal = "u put code in bold tags"
+evidence = "the compiler output is one blinking table"
+sides = ["HTML", "assembly"]
+event = "action"
+jabs = ["compiler says marquee", "nice bold exception", "the table compiled into another table"]
+
+[[topics]]
+id = "php"
+subject = "cgi vs php"
+claim = "my cgi runs before the browser opens"
+rebuttal = "its a mockup showing the clock backwards"
+evidence = "the page footer says updated yesterday tomorrow"
+sides = ["CGI", "PHP"]
+event = "notice"
+jabs = ["time travel via bad footer", "ur php is two brackets and a prayer", "the hit counter counts u refreshing"]
+
+[[topics]]
+id = "disk"
+subject = "formatted the wrong drive"
+claim = "my defrag takes exactly zero seconds"
+rebuttal = "u formatted the drive u dick"
+evidence = "the alleged backup is an empty folder named backup"
+sides = ["defrag", "format"]
+event = "part"
+jabs = ["instant disk cleanup technically", "ur files defragged themselves into nowhere", "reinstalled the concept of storage"]
+
+[[topics]]
+id = "benchmark"
+subject = "impossible pentium result"
+claim = "my pentium ii scores twelve billion dots"
+rebuttal = "thats the cursor blink counter"
+evidence = "the score graph is a photo of a bar code"
+sides = ["Pentium II", "K6-2"]
+event = "kick"
+jabs = ["scan it at the checkout", "12 billion units of ass", "cereal box benchmark edition"]
+
+[[topics]]
+id = "memory"
+subject = "download more ram"
+claim = "i downloaded 256mb of ram"
+rebuttal = "u downloaded a png of a dimm"
+evidence = "the extra memory is an image called ram-final.gif"
+sides = ["downloaded RAM", "physical RAM"]
+event = "notice"
+jabs = ["have u tried downloading a motherboard", "jpeg ram is faster btw", "tiny little gif for a tiny little brain"]
+
+[[topics]]
+id = "warez"
+subject = "missing rip"
+claim = "my lame rip is smaller because its optimized"
+rebuttal = "there is no sound in it"
+evidence = "the sound directory is one zero-byte beep.wav"
+sides = ["rip", "full disc"]
+event = "dcc"
+jabs = ["silent edition u fuck", "bathtub rip no water included", "one whole beep missing"]
+
+[[topics]]
+id = "sig"
+subject = "best nfo signature"
+claim = "my nfo signature fits in 2k"
+rebuttal = "your signature is 2k of spaces"
+evidence = "the signature starts on line ninety nine"
+sides = ["tiny signature", "ansi flood"]
+event = "flood"
+jabs = ["the blank part is the good part", "he invented whitespace compression", "read the topic before u paste that"]
+
+[[topics]]
+id = "demo"
+subject = "64k intro"
+claim = "its a 64k intro with the music"
+rebuttal = "the music is a separate seven meg zip"
+evidence = "the readme calls the soundtrack optional mandatory"
+sides = ["64k intro", "64k plus extras"]
+event = "paste"
+jabs = ["its 64k if u remove the intro", "seven megs of excuses", "optional mandatory my ass"]
+
+[[topics]]
+id = "phreak"
+subject = "dialup tone contest"
+claim = "my phreak box makes the right tone"
+rebuttal = "u recorded the microwave"
+evidence = "the tone ends with three beeps and a ding"
+sides = ["tone box", "microwave"]
+event = "ping"
+jabs = ["boiled the handset", "best dialup lasagna ever", "ur modem smells like soup"]
+
+[[topics]]
+id = "nickname"
+subject = "stolen nick"
+claim = "thats my original nick u clone"
+rebuttal = "u put an underscore on my stolen nick"
+evidence = "the nick list has two different underscores"
+sides = ["original nick", "clone"]
+event = "collision"
+jabs = ["first one to blink gets the underscore", "one nick two assholes", "server cant tell shit from shit_"]
+
+[[topics]]
+id = "idle"
+subject = "the void between pings"
+claim = "this bnc never idles"
+rebuttal = "dust has been here since tuesday without a word"
+evidence = "the logs show dust corrected both sides once"
+sides = ["silent lurk", "away bot"]
+event = "lurker"
+jabs = ["dust said it in three words", "five nicks one braincell", "away message had a better point"]

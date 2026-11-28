@@ -16,6 +16,8 @@ from .backend import BackendError, ModelMissing, Ollama, ServerUnavailable
 from .display import with_terminal
 from .dungeon_live import dungeon_live
 from .engine import Dialogue, live
+from .irc_channel import load_culture
+from .irc_live import irc_live
 from .novograd import load_station, novograd_live
 from .paranoia import INTENSITIES, load_network, paranoia_live
 from .performances import procedural_live, reveal_morse
@@ -74,7 +76,7 @@ def playback(view, first, records, speed):
         view.seek(first["turn"] - 1)
     for record in itertools.chain((first,), records):
         view.wait(max(0, anchor + record["started"] / speed - time.monotonic()))
-        if record.get("spectrum") or record.get("dungeon"):
+        if record.get("spectrum") or record.get("dungeon") or record.get("irc"):
             view.commit(record)
             continue
         role = record["role"]
@@ -108,6 +110,7 @@ def run_session(theme, settings, archive, session, retained, args):
     last = retained[-1] if retained else None
     station = load_station() if theme.performance == "novograd" else None
     mirror = load_network(args.intensity) if theme.performance == "paranoia" else None
+    irc = load_culture() if theme.performance == "irc-channel" else None
     private_line = load_line() if theme.performance == "romance-link" else None
     backend = None
     if theme.backend_policy == "required":
@@ -130,13 +133,15 @@ def run_session(theme, settings, archive, session, retained, args):
             view.seek(retained[0]["turn"] - 1)
             for record in retained:
                 view.commit(record)
-        elif not view.interactive and (args.debug or theme.performance not in ("morse", "equations", "cats", "lost-adventure", "romance-link")):
+        elif not view.interactive and (args.debug or theme.performance not in ("morse", "equations", "cats", "lost-adventure", "romance-link", "irc-channel")):
             details = f" / {archived_model}" if args.debug else ""
             print(f"NEURALROT.EXE {inline(theme.name)} / {session}{details}", file=sys.stderr, flush=True)
         if theme.performance == "spectrum":
             return spectrum_live(theme, settings, archive, view, session, args.turns, last, deadline)
         if theme.performance == "lost-adventure":
             return dungeon_live(theme, settings, backend, archive, view, session, args.turns, retained, deadline)
+        if irc:
+            return irc_live(theme, settings, backend, archive, view, session, args.turns, retained, deadline, irc)
         if private_line:
             return romance_live(theme, settings, backend, archive, view, session, args.turns, retained, deadline,
                                 private_line, args.romance_intensity)
@@ -255,7 +260,7 @@ def main():
                 theme = pick_theme(offline=offline)
             else:
                 theme = load_theme(overrides["theme"] or settings.theme)
-            scene_key = {"lost-adventure": "dungeon", "romance-link": "romance"}.get(theme.performance)
+            scene_key = {"lost-adventure": "dungeon", "romance-link": "romance", "irc-channel": "irc"}.get(theme.performance)
             if retained and scene_key and not retained[-1].get(scene_key):
                 if args.debug:
                     print(f"{theme.name}: starting a new session from the legacy recording", file=sys.stderr)
