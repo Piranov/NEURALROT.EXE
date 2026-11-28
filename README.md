@@ -2,61 +2,27 @@
 
 *An infinitely hallucinating terminal screensaver.*
 
-Watch two programs explore a dead BBS, tune in to a simulated radio receiver, or leave the terminal to a gathering of cats. Every world runs and records locally. [Browse all 21 worlds](#all-21-worlds)
+Leave a dead BBS humming. Tune in to a state radio station stuck in 1992. Let a gathering of ASCII cats take over the screen. NEURALROT.EXE runs and records 21 worlds on your machine.
 
 <table>
   <tr>
     <td><a href="docs/channel-pack/screenshots/radio-ministry.png"><img src="docs/channel-pack/screenshots/radio-ministry.png" width="252" alt="RADIO NOVOGRAD terminal screenshot"></a><br><strong>RADIO NOVOGRAD</strong></td>
-    <td><a href="docs/channel-pack/screenshots/liminal.png"><img src="docs/channel-pack/screenshots/liminal.png" width="252" alt="LIMINAL.EXE terminal screenshot"></a><br><strong>LIMINAL.EXE</strong></td>
+    <td><a href="docs/channel-pack/screenshots/paranoia-net.png"><img src="docs/channel-pack/screenshots/paranoia-net.png" width="252" alt="PARANOIA.NET terminal screenshot"></a><br><strong>PARANOIA.NET</strong></td>
     <td><a href="docs/channel-pack/screenshots/spectrum-eternal.png"><img src="docs/channel-pack/screenshots/spectrum-eternal.png" width="252" alt="SPECTRUM//ETERNAL terminal screenshot"></a><br><strong>SPECTRUM//ETERNAL</strong></td>
   </tr>
 </table>
 
-[See screenshots of all 21 worlds](#terminal-gallery)
+[Get started](#get-started) · [Choose a world](#all-21-worlds) · [Terminal gallery](#terminal-gallery)
 
-## Platform support
+## Get started
 
-| Platform | What works today |
-| --- | --- |
-| Native Windows x64 | Runs from PowerShell or Windows Terminal using the native `NEURALROT.exe` build. The bundle includes Python. Model-driven channels use the local Ollama for Windows app. |
-| Linux and Windows via WSL2 | Tested. Run the app inside Linux, including when you open it through Windows Terminal or PowerShell. |
-| macOS | Experimental and untested. The procedural channels can be tried with `python3 -m neuralrot`. Live model channels need a separately running Ollama server because the bundled server launcher uses Linux-specific process management. |
+Start with the simulated radio waterfall. It runs offline, and you can add Ollama later for worlds that generate dialogue and broadcasts. The steps below support Linux, WSL2, and native Windows x64. [Experimental macOS setup](#try-it-on-macos)
 
-## Native Windows quick start
+### Linux or Windows via WSL2
 
-Open PowerShell inside the Windows bundle folder. Keep `NEURALROT.exe` next to its `_internal` folder. Start with a procedural channel to try the app without downloading a model.
+On Windows, WSL2 lets you run a Linux shell. If you need WSL, open PowerShell as administrator and run `wsl --install`. Restart if prompted, then open your Linux distribution from Windows Terminal or the Start menu. Run the shell commands below there. [Microsoft’s WSL setup guide](https://learn.microsoft.com/en-us/windows/wsl/install)
 
-```powershell
-.\NEURALROT.exe --theme spectrum-eternal
-```
-
-Press **Q** to quit. To try a model-driven channel, start [Ollama for Windows](https://docs.ollama.com/windows). Then download the model once and launch the app.
-
-```powershell
-.\NEURALROT.exe --pull
-.\NEURALROT.exe --theme brainrot-maximum --screensaver
-```
-
-Windows uses the Ollama server at `127.0.0.1:11434` by default. Start the Ollama app before launching a model-driven channel. Windows reads your config from `%APPDATA%\neuralrot\config.toml` and stores recordings in `%LOCALAPPDATA%\neuralrot\recordings`. These are Windows paths. Files from a WSL installation live inside its Linux home directory.
-
-### Build the Windows bundle from source
-
-In native PowerShell, open the checkout and run these commands with Windows Python 3.11. The build uses PyInstaller and the Windows curses adapter.
-
-```powershell
-python -m venv .venv-win
-.\.venv-win\Scripts\python.exe -m pip install -r .\requirements-windows-build.txt
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\build-windows.ps1 -Python "$PWD\.venv-win\Scripts\python.exe"
-.\dist\NEURALROT\NEURALROT.exe --theme spectrum-eternal
-```
-
-You can copy the entire `dist\NEURALROT` folder to another x64 Windows machine. The `--screensaver` switch runs full-screen within the console and exits on a keystroke.
-
-## 1. Start your first Linux or WSL session
-
-**For the WSL option on Windows**, open PowerShell as administrator and run `wsl --install` if you need WSL. Restart if prompted, then open your Linux distribution from Windows Terminal. The commands below go in that Linux shell. [Microsoft’s WSL setup guide](https://learn.microsoft.com/en-us/windows/wsl/install)
-
-**In Linux or WSL**, you need Git and Python 3.11 or newer with curses. To try the waterfall first, run these commands one at a time.
+In Linux or WSL, you need Git and Python 3.11 or newer with curses, Python’s terminal drawing module. Run the following one line at a time.
 
 ```sh
 mkdir -p ~/projects
@@ -66,64 +32,48 @@ cd NEURALROT.EXE
 ./bin/neuralrot --theme spectrum-eternal
 ```
 
-Press **Q** to quit. To start a model-driven channel, install [Ollama for Linux](https://ollama.com/download/linux) inside the same Linux distribution, then run the following from the checkout.
+Press **Q** to quit. To try a model-driven world, install Ollama inside the same Linux distribution. NEURALROT starts its own local Ollama process and keeps model downloads in the checkout’s `.runtime/models/` directory. [Ollama for Linux](https://ollama.com/download/linux)
 
 ```sh
 ./bin/neuralrot --pull
-./bin/neuralrot
+./bin/neuralrot --theme dead-bbs
 ```
 
-`--pull` downloads the default model, Qwen2.5 1.5B. You only need to do that once per checkout. The final command opens the live display. Give the model a few seconds to load, then watch it run.
+The first command downloads the default model, Qwen2.5 1.5B, once per checkout. The second opens the BBS. Model loading and the first reply can take a moment.
 
-### Launch from PowerShell
+### Native Windows x64
 
-After cloning into `~/projects/NEURALROT.EXE` inside WSL, use this command in PowerShell. Change the path if you cloned elsewhere.
+Open PowerShell in the Windows bundle folder. Keep `NEURALROT.exe` next to its `_internal` folder. The bundle includes Python. [Build the bundle from source](#build-the-windows-bundle-from-source)
 
 ```powershell
-wsl.exe -- bash -lc "cd ~/projects/NEURALROT.EXE && ./bin/neuralrot --theme spectrum-eternal"
+.\NEURALROT.exe --theme spectrum-eternal
 ```
 
-### Try it on macOS
+Press **Q** to quit. For model-driven worlds, install and start Ollama for Windows before running the commands below. NEURALROT uses its local server at `127.0.0.1:11434`. [Ollama for Windows](https://docs.ollama.com/windows)
 
-Open Terminal and use a Python 3.11+ installation with curses. From the checkout, try a procedural channel first.
-
-```sh
-python3 --version
-python3 -m neuralrot --theme spectrum-eternal
+```powershell
+.\NEURALROT.exe --pull
+.\NEURALROT.exe --theme dead-bbs
 ```
 
-For a model-driven channel, start [Ollama for macOS](https://docs.ollama.com/macos) and run `ollama pull qwen2.5:1.5b`. Save the following in a file named `local-ollama.toml` in the checkout.
+## Tune in
 
-```toml
-endpoint = "http://127.0.0.1:11434"
-```
-
-Then point NEURALROT at that running server.
-
-```sh
-python3 -m neuralrot --theme dead-bbs --settings ./local-ollama.toml
-```
-
-Run the examples below from inside the checkout. On Windows, use `.\NEURALROT.exe` in place of `./bin/neuralrot` from your bundle folder. On macOS, use `python3 -m neuralrot` and include the server settings for model-driven channels.
-
-## 2. Pick something to watch
+Run these examples from the checkout. With the native Windows bundle, use `.\NEURALROT.exe` in place of `./bin/neuralrot`.
 
 | What you want | Command |
 | --- | --- |
-| Start the default world | `./bin/neuralrot` |
-| Open the abandoned BBS | `./bin/neuralrot --theme dead-bbs` |
-| Turn down the visual effects | `./bin/neuralrot --theme liminal --observe` |
-| Exit on any key | `./bin/neuralrot --theme brainrot-maximum --screensaver` |
-| Pick a random world | `./bin/neuralrot --random-theme` |
-| List the theme names | `./bin/neuralrot --list-themes` |
-| Watch a simulated radio waterfall | `./bin/neuralrot --theme spectrum-eternal` |
-| Switch channels automatically every three minutes | `./bin/neuralrot --theme spectrum-eternal --rotate 180` |
+| Open a specific world | `./bin/neuralrot --theme radio-ministry` |
+| Reduce visual effects | `./bin/neuralrot --theme liminal --observe` |
+| Leave on any keystroke | `./bin/neuralrot --theme spectrum-eternal --screensaver` |
+| Pick a random world at startup | `./bin/neuralrot --random-theme` |
+| Change worlds automatically | `./bin/neuralrot --theme spectrum-eternal --rotate 180` |
+| List the theme IDs | `./bin/neuralrot --list-themes` |
 
-Press **F** during a normal live session or in Observation mode to shake up the scene. For example, the station might switch to a spare receiver and pick up a new signal. The ROT ENGINE can do this automatically when replies get repetitive. **Q**, **Esc**, and **Ctrl-C** quit the normal display.
+In the normal display and observation mode, press **Q**, **Esc**, or **Ctrl+C** to quit. In worlds that respond to **F**, it shakes up the scene. Radio Novograd cuts to a station break, and PARANOIA.NET interrupts the fictional connection. To pick a specific new world, quit and relaunch with its theme ID. Rotation starts with the waterfall in the example above and changes worlds after a dwell of about three minutes. Random selection and rotation can pick worlds that need Ollama.
 
 ### All 21 worlds
 
-Use the middle column after `--theme`, for example `./bin/neuralrot --theme liminal`. Worlds marked **Offline** can start without Ollama or a model download.
+Use the middle column after `--theme`, for example `./bin/neuralrot --theme liminal`. Worlds marked **Offline** run without Ollama or a model download. Add `--model-assist` to MEOW.EXE or CW//ETERNAL for occasional contributions from a local model.
 
 | World | `--theme` value | What you’ll see |
 | --- | --- | --- |
@@ -172,10 +122,10 @@ Click a screenshot to open it at full size. [Sample recordings and world setting
   <tr>
     <td><a href="docs/channel-pack/screenshots/kombinat.png"><img src="docs/channel-pack/screenshots/kombinat.png" width="252" alt="KOMBINAT terminal screenshot"></a><br><strong>KOMBINAT</strong></td>
     <td><a href="docs/channel-pack/screenshots/liminal.png"><img src="docs/channel-pack/screenshots/liminal.png" width="252" alt="LIMINAL.EXE terminal screenshot"></a><br><strong>LIMINAL.EXE</strong></td>
-    <td><a href="docs/channel-pack/screenshots/meow.png"><img src="docs/channel-pack/screenshots/meow.png" width="252" alt="MEOW.EXE terminal screenshot"></a><br><strong>MEOW.EXE</strong></td>
+    <td><a href="docs/channel-pack/screenshots/management-hell.png"><img src="docs/channel-pack/screenshots/management-hell.png" width="252" alt="MIDDLE MANAGEMENT FROM HELL terminal screenshot"></a><br><strong>MIDDLE MANAGEMENT FROM HELL</strong></td>
   </tr>
   <tr>
-    <td><a href="docs/channel-pack/screenshots/management-hell.png"><img src="docs/channel-pack/screenshots/management-hell.png" width="252" alt="MIDDLE MANAGEMENT FROM HELL terminal screenshot"></a><br><strong>MIDDLE MANAGEMENT FROM HELL</strong></td>
+    <td><a href="docs/channel-pack/screenshots/meow.png"><img src="docs/channel-pack/screenshots/meow.png" width="252" alt="MEOW.EXE terminal screenshot"></a><br><strong>MEOW.EXE</strong></td>
     <td><a href="docs/channel-pack/screenshots/noob-hacker.png"><img src="docs/channel-pack/screenshots/noob-hacker.png" width="252" alt="n00b h4ck3r terminal screenshot"></a><br><strong>n00b h4ck3r</strong></td>
     <td><a href="docs/channel-pack/screenshots/paranoia-net.png"><img src="docs/channel-pack/screenshots/paranoia-net.png" width="252" alt="PARANOIA.NET terminal screenshot"></a><br><strong>PARANOIA.NET</strong></td>
   </tr>
@@ -191,15 +141,15 @@ Click a screenshot to open it at full size. [Sample recordings and world setting
   </tr>
 </table>
 
-## 3. Speed up a live session
+## Speed up a live session
 
-Start with the [fast preset](config.fast.toml) and your current model.
+Use the [fast preset](config.fast.toml) with your current model. From a Windows bundle, first save a copy of the file in the bundle folder.
 
 ```sh
 ./bin/neuralrot --theme brainrot-maximum --settings ./config.fast.toml
 ```
 
-The preset skips the simulated typing delay and uses a 0.2-second pause with an 85% generation duty cycle. Some worlds use longer pauses for atmosphere. The preset overrides those pauses.
+The preset disables simulated typing, sets the pause to 0.2 seconds, and sets the generation duty cycle to 85%. If you use a custom config, copy those three settings into it to keep your other settings.
 
 If the replies themselves still take too long, try the smaller Qwen2.5 0.5B model. Run the first line once to download it.
 
@@ -210,9 +160,9 @@ If the replies themselves still take too long, try the smaller Qwen2.5 0.5B mode
 
 The smaller model can write faster on the CPU, though it may lose the thread more often. You can also try adding `--threads 4` if you have CPU capacity to spare. The default is two threads.
 
-## 4. Watch an old session
+## Recordings
 
-Once you’ve run a live session long enough for a reply, you can revisit it.
+NEURALROT saves live output as it runs. Once a session has saved output, you can find it, replay it offline, or continue the world from its saved state.
 
 ```sh
 ./bin/neuralrot --list-sessions
@@ -220,37 +170,81 @@ Once you’ve run a live session long enough for a reply, you can revisit it.
 ./bin/neuralrot --resume latest
 ```
 
-- **Replay** plays an existing recording. In the example, `--speed 3` plays it at three times the original pace. The speed range is `0.01` to `1000`.
-- **Resume** starts generating new replies from where that recording left off.
-- **`--speed` only changes replay.** Use the fast preset above for a live session.
+- **Replay** plays an existing recording. `--speed` applies only to replay. A value of `3` triples the original pace. The range is `0.01` to `1000`.
+- **Resume** generates new output from where the recording left off. Model-driven worlds need Ollama again.
 
-Replace `latest` with an ID from `--list-sessions` to pick a specific recording. On Linux and WSL, recordings live in `~/.local/state/neuralrot/` by default. On Windows, they live in `%LOCALAPPDATA%\neuralrot\recordings`. Replay runs offline.
+Replace `latest` with an ID from `--list-sessions` to pick a specific recording. On Linux and WSL, recordings live in `~/.local/state/neuralrot/` by default. On Windows, they live in `%LOCALAPPDATA%\neuralrot\recordings`.
 
-## How it works
+## How the worlds run
 
-A local Ollama process writes the text on your CPU. Many worlds run as a dialogue, and adventures also track rooms and inventory. Radio Novograd uses a program schedule and one announcer. The procedural worlds generate their own signals, formulas, or cat sounds. ROT can inject an event, change the transmission format, or reset part of a conversation when it stalls. [Radio Novograd station guide and sample broadcasts](docs/novograd/README.md)
+Ollama writes dialogue and readings locally. NEURALROT’s private Linux runner uses the CPU. The worlds handle their own scenery and state, from adventure inventories to procedural Morse beacons. The ROT engine can change the scene or transmission when a model-driven world gets stuck repeating itself.
 
-PARANOIA.NET tracks escalating cases and renders its own warnings and evidence boards. [PARANOIA.NET field guide and captures](docs/paranoia/README.md)
+- Radio Novograd follows a broadcast schedule. One announcer reads each dispatch between procedural station breaks. [Station guide and sample broadcasts](docs/novograd/README.md)
+- PARANOIA.NET builds fictional exhibit boards from its active case. Use `--intensity` to set its pace and alarm frequency. [Field guide and captures](docs/paranoia/README.md)
 
-## If something looks stuck
+## Troubleshooting
 
-- **The theme name isn’t recognized.** Run `./bin/neuralrot --list-themes` and use the name from the left column.
-- **The model is missing.** Run `./bin/neuralrot --pull`. If you picked another model, use the same `--model` value on the download and launch commands.
-- **A second session won’t start.** Quit the live session in your other terminal or tmux pane. Only one live session can write to the default recording folder at a time.
-- **The display keeps waiting for a carrier.** Add `--debug` to your launch command to reveal retry details. Add `--headless --turns 3` to try a short plain-text run.
+- **The launcher reports a missing Python module.** In Linux or WSL, check `/usr/bin/python3 --version` and `/usr/bin/python3 -c 'import curses'`. The launcher uses that Python interpreter.
+- **The theme name isn’t recognized.** Run `./bin/neuralrot --list-themes` and use the theme ID at the start of the line.
+- **Ollama or the model is missing.** Check `ollama --version` in the same shell on Linux or WSL. In native Windows, check that the Ollama app is running. Run `--pull` through the NEURALROT launcher. If you chose a model with `--model`, use the same value when downloading and launching.
+- **A second live session won’t start.** Quit the first session or pass a different recording folder with `--state-dir`. Only one live session can write to a recording folder at a time.
+- **The display keeps waiting for a carrier.** Add `--debug` to reveal retry details, or add `--headless --turns 3` for a short plain-text run. Use `--diagnostics latest` to read retained retry and ROT events for the latest recording.
 
 ## Optional setup
 
-To use the shorter `neuralrot` command from any directory, run these lines once from inside the checkout. They assume `~/.local/bin` is on your PATH.
+### Short launcher command
+
+On Linux or WSL, run these lines from the checkout if `~/.local/bin` is on your `PATH`.
 
 ```sh
 mkdir -p ~/.local/bin
 ln -s "$PWD/bin/neuralrot" ~/.local/bin/neuralrot
 ```
 
-Run `./bin/neuralrot --config` to find your config path. For a permanent fast setup, copy the three values from [config.fast.toml](config.fast.toml) into your user config. `--settings` selects a different config file for that launch. The [full example config](config.example.toml) lists the other options.
+This lets you run `neuralrot` from any directory. NEURALROT also works in a normal tmux pane. The optional binding opens a popup with **Prefix**, then **Shift+R**, using the short launcher command. [tmux binding](contrib/neuralrot.tmux.conf)
 
-NEURALROT works in a normal tmux pane. The optional [tmux binding](contrib/neuralrot.tmux.conf) uses **Prefix, Shift-R** to open a full-size popup. It uses the shorter launcher command above.
+### User settings
+
+Run `./bin/neuralrot --config` to find the path for your user config. It defaults to `~/.config/neuralrot/config.toml` on Linux and WSL and `%APPDATA%\neuralrot\config.toml` on Windows. Copy only the settings you want to override. Use `--settings` to select a different settings file for one launch. CLI flags take precedence over that file, which takes precedence over theme defaults. [Example config](config.example.toml)
+
+### Launch WSL from PowerShell
+
+If you followed the WSL quick start, run this in PowerShell to open the waterfall. Adjust the checkout path if you cloned elsewhere.
+
+```powershell
+wsl.exe -- bash -lc "cd ~/projects/NEURALROT.EXE && ./bin/neuralrot --theme spectrum-eternal"
+```
+
+### Build the Windows bundle from source
+
+Open the checkout in native PowerShell with Windows Python 3.11 installed. The build uses PyInstaller and the Windows curses adapter.
+
+```powershell
+python -m venv .venv-win
+.\.venv-win\Scripts\python.exe -m pip install -r .\requirements-windows-build.txt
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\build-windows.ps1 -Python "$PWD\.venv-win\Scripts\python.exe"
+.\dist\NEURALROT\NEURALROT.exe --theme spectrum-eternal
+```
+
+Copy the entire `dist\NEURALROT` folder to run the bundle on another x64 Windows machine.
+
+### Try it on macOS
+
+macOS support is experimental and untested. Open Terminal and use Python 3.11 or newer with curses. From the checkout, try a procedural world.
+
+```sh
+python3 -m neuralrot --theme spectrum-eternal
+```
+
+For a model-driven world, start Ollama for macOS and run `ollama pull qwen2.5:1.5b`. Save the setting below in your user config, which defaults to `~/.config/neuralrot/config.toml`. macOS needs an already running Ollama server because the private runner uses Linux process management. [Ollama for macOS](https://docs.ollama.com/macos)
+
+```toml
+endpoint = "http://127.0.0.1:11434"
+```
+
+```sh
+python3 -m neuralrot --theme dead-bbs
+```
 
 ## Tests and license
 
