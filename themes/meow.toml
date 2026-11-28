@@ -1,0 +1,18 @@
+name = "MEOW.EXE"
+line = "ฅ(＾・ω・＾ฅ)  🐾  にゃあ"
+explorer = "mrrp"
+system = "nya"
+signal = "prrt"
+palette = [219, 229, 159]
+performance = "cats"
+presentation = "fragments"
+chrome = "bare"
+seed = "mrrp にゃあ meow"
+explorer_prompt = "Only cat sounds."
+system_prompt = "Output one invented cat sound using only letters in MEOW MRRRP PURR or HISS, with no explanation."
+status = "ฅ ฅ  $count"
+
+[sampling]
+pause = 0.3
+typing_ms = 5
+explorer_tokens = 20

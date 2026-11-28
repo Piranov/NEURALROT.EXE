@@ -1,0 +1,15 @@
+# Optional settings for the Psychotic Channel Pack.
+# Select this file with --settings, or copy individual settings into your user config.
+model_assist = false       # Cats and Morse only. Procedural by default.
+rotation_seconds = 0.0     # Set a positive dwell time, or use --rotate SECONDS.
+cat_intensity = 3          # 1 through 5
+morse_wpm = 24             # 5 through 45
+morse_timing = false        # Enable timed International Morse marks and gaps.
+equation_mode = "mixed"    # mixed, coherent, surreal
+equation_depth = 3         # 1 through 5
+equation_width = 67        # 24 through 120 cells before the terminal crops the line.
+spectrum_band = "shortwave" # shortwave, amateur, deep-space, cold-war, extraterrestrial, industrial
+spectrum_fps = 12          # 1 through 24 frames per second.
+spectrum_bandwidth = 0.0   # kHz, with zero selecting the preset bandwidth.
+spectrum_density = 8       # 1 through 20, scaled by the band.
+spectrum_noise = 0.35      # 0 through 1

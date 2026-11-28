@@ -1,0 +1,28 @@
+name = "DUNGEON//1983"
+line = "SUN KEEPER 1.4 / ADVENTURE TAPE A"
+explorer = "PLAYER"
+system = "WORLD"
+signal = "WORLD EVENT"
+palette = [214, 229, 136]
+performance = "adventure"
+presentation = "adventure"
+chrome = "channel"
+status = "ADVENTURE TAPE A  MOVE $count  SECTOR $sector"
+seed = "Gate of the Sunken Keep. A rusted bell marks the entrance. A passage leads north."
+explorer_prompt = "You are playing an old cave adventure. Send just one short command, using the exits or objects in the current room. Move, take, unlock, inspect, use, or talk. Look for a key and a discovery. Never describe what happens after the action."
+system_prompt = "You narrate the Sunken Keep. The supplied result is already displayed. Add one short sensory detail about the current room. Keep inventory and progress exactly as supplied. Leave the room open for further exploration."
+explorer_frame = "Send a command like GO NORTH, TAKE LANTERN, OPEN DOOR, or INVENTORY."
+system_frame = "Add one sensory detail to the established result."
+mutations = ["Water reaches the lowest stair. Something rings a bell below the cistern.", "A failed lighthouse casts a beam through the jammed vault latch.", "The ferryman refuses to travel by daylight and hands you a wet map."]
+artifacts = ["map", "circuit"]
+
+[sampling]
+explorer_tokens = 22
+tokens = 56
+temperature = 0.85
+artifact_every = 8
+
+[rot]
+mutate = ["The ferryman remembers a brass key in the cistern. Compare the blocked route with the new map."]
+corrupt = ["A lighthouse pulse softens the vault latch. The old dungeon map is upside down."]
+fracture = ["A second expedition reaches the same gate carrying a map of a drowned settlement."]

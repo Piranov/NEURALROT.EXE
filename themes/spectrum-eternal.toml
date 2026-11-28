@@ -1,0 +1,12 @@
+name = "SPECTRUM//ETERNAL"
+line = "CONTINUOUS PANADAPTER / NIGHT WATCH"
+explorer = "RX"
+system = "PAN"
+signal = "CARRIER"
+palette = [37, 153, 24]
+background = 16
+performance = "spectrum"
+presentation = "fragments"
+chrome = "bare"
+seed = "RX"
+status = "$hex"

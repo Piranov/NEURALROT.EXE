@@ -1,0 +1,99 @@
+> GO NORTH
+
+Dripping Passage
+An iron door guards the north exit.
+
+The air in the room is thick with a musty odor, mingling with an eerie silence that seems almost oppressive.
+
+> GO SOUTH
+
+Gate of the Sunken Keep
+A rusted bell marks the entrance.
+
+The soft glow from a nearby torch flickers through the narrow hallway, casting an eerie, almost otherworldly light on the walls and floor. The air is cold and damp, with a faint scent of
+
+> GO NORTH
+
+Dripping Passage
+An iron door guards the north exit.
+
+Dripping Passage
+The air is thick with a musty odor, mingling with an eerie silence that seems almost oppressive. The lantern flickers weakly, casting indistinct shadows on the walls.
+
+> GO EAST
+
+[WORLD EVENT] Water reaches the lowest stair. Something rings a bell below the cistern.
+  +------+   +-------------+
+  | 16   |...|    POOL     |
+  +--/---+   +------/------+
+     :..............:
+     :               ?
+Blind Cistern
+The ferryman trades in keys and rumours. The stairs grow slippery.
+
+Blind Cistern
+The ferryman trades in keys and rumours, the creak of old wood filling the silence. The stairs grow slick with the accumulated water, making it difficult to maintain balance. You hear a faint bell toll somewhere below, its distant echo adding to the
+
+> GO WEST
+
+Dripping Passage
+An iron door guards the north exit.
+
+The cool stone floor is slick with water, and the faint scent of copper lingers in the air, mingling with the damp earth. The lantern's light flickers, casting long shadows on the worn stones as
+
+> GO SOUTH
+
+Gate of the Sunken Keep
+A rusted bell marks the entrance.
+
+Gate of the Sunken Keep
+The rusted bell marks the entrance with a faint, barely perceptible click as it swings open. The air outside is cooler and fresher than inside, with a crispness that contrasts sharply against the damp interior. The smell of earthy soil
+
+> GO NORTH
+
+Dripping Passage
+An iron door guards the north exit. You see lantern.
+
+Dripping Passage
+The rusted bell marks the entrance with a faint, barely perceptible click as it swings open. Inside, the air is cooler and fresher than outside; there's a crispness that contrasts sharply against the damp interior.
+
+Blind Cistern
+
+[WORLD EVENT] The ferryman refuses to travel by daylight and hands you a wet map.
+> GO EAST
+
+  +------+   +-------------+
+  | 13   |...|    POOL     |
+  +--/---+   +------/------+
+     :..............:
+     :               ?
+Blind Cistern
+The ferryman trades in keys and rumours. The stairs grow slippery. You see brass key.
+
+Blind Cistern
+
+The ferryman trades in keys and rumours.
+You see brass key.
+
+Brass key clinks against steel as it drops into place, a rhythmic creak indicating it's ready for use. The air is cool, carrying faint scents of old
+
+> GO NORTH
+
+Drowned Landing
+A silver latch holds the vault door. Something tugs at the floorboards.
+
+Drowned Landing
+A silver latch holds the vault door. You see something tugging at the floorboards, a faint moan echoing softly in the damp air.
+
+Drowned Landing
+
+The silver latch clinks as it turns on its rusty bolt, signaling that the boat is secure
+
+> GO SOUTH
+
+Blind Cistern
+The ferryman trades in keys and rumours. The stairs grow slippery. You see brass key.
+
+Blind Cistern
+
+You hear the faintest creak as the silver latch turns, signaling that your boat is securely fastened aboard. Your grip on the brass key steadies with each turn of the rusted pin and you notice a small drop of moisture clinging to it

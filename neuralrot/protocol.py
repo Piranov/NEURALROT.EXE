@@ -12,6 +12,11 @@ FORMATS = {
     "anonymous": "Send unattributed fragments or objects.",
     "announcement": "Issue a short public announcement, correction, or notice.",
     "fragments": "Leave fragments, lists, symbols, or unrelated pieces of language.",
+    "adventure": "Use an adventure command or a short room description.",
+    "office": "Write one internal office message.",
+    "private": "Write one private network message.",
+    "irc": "Write one short IRC message.",
+    "shell": "Write one fictional console entry.",
 }
 METRICS = {"clock", "count", "integrity", "sector", "reality", "node", "hex"}
 
@@ -19,6 +24,15 @@ METRICS = {"clock", "count", "integrity", "sector", "reality", "node", "hex"}
 def heading(style, role, name, number):
     if style in ("anonymous", "fragments"):
         return ""
+    if style in ("adventure", "shell"):
+        return (">" if style == "adventure" else "r00t@toy:~$") if role == "explorer" else ""
+    if style in ("office", "private", "irc"):
+        hour, minute = divmod((3 * 60 + 14 + number // 2) % 1440, 60)
+        if style == "irc":
+            return f"[{hour:02d}:{minute:02d}] <{name}>"
+        if style == "office":
+            return f"[{hour:02d}:{minute:02d}] {name}  /  MSG {number:04d}"
+        return f"[{number:04X}] ◆ {name}"
     if style == "dialogue":
         return f"{name} ·"
     if style == "radio":
@@ -37,6 +51,15 @@ def heading(style, role, name, number):
         return f":: {number:04X} / {name}"
     marker = ">>" if role == "explorer" else "<<"
     return f"{marker} {number:06X}  {name}"
+
+
+def transmission(style, role, name, number, text):
+    title = heading(style, role, name, number)
+    if style == "irc" and text.startswith("/me "):
+        return "", f"{title.split(' <', 1)[0]} * {name} {text[4:]}"
+    if title and style in ("irc", "adventure", "shell"):
+        return "", f"{title} {text}"
+    return title, text
 
 
 def telemetry(template, count, clock, node, decay):

@@ -1,0 +1,26 @@
+[BOOT MESSAGE] A progress bar demands written permission to reach 58 percent.
+r00t@toy:~$ ls, cd vault, cat readme.nfo, how are you today?
+
+ls,: command not found
+/. ls: command not found
+
+r00t@toy:~$ ls, cd vault, cat readme.nfo, how are you today?
+
+ls,: command not found
+/. ls: command not found
+
+r00t@toy:~$ cd /tmp
+
+0DDD  93 9F 6D C4 AD 1B 74 35
+0DE5  2A 70 A0 ED F6 09 CD B0
+0DED  B5 D6 F9 76 63 9E 9F AE
+0DF5  22 39 CA 49 E9 3A DB 3A
+0DFD  0B 48 64 0A 71 99 87 A6
+[ cwd /tmp ]
+cd /tmp. [ cwd /tmp ]
+
+r00t@toy:~$ cat readme.nfo, how are you today?
+
+[BOOT MESSAGE] An imaginary status light declares victory over an empty directory.
+cat: readme.nfo, how are you today?: file unavailable
+cat: readme.nfo, how are you today?: file unavailable

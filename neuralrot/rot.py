@@ -9,6 +9,7 @@ WORDS = re.compile(r"[^\W_]+", re.UNICODE)
 NUMBER = re.compile(r"\d+")
 CLAUSE = re.compile(r"(?<=[!?;.])\s+|\n+")
 SOCIAL = {
+    "apology": r"sorry|apologiz(?:e|ed)|apologies|my mistake|my fault",
     "gratitude": r"thank(?:s|ful| you)?|grateful|gratitude|appreciat(?:e|ed|ion)|owe you one|much obliged|cheers",
     "praise": r"you(?: re| are) (?:right|great|amazing|wonderful|incredible|brilliant|the best)|well (?:done|said)|great (?:work|job)|brilliant(?:ly)?|excellent(?: work)?|impress(?:ive|ed)|admire|kudos|you (?:pose|raise) (?:an? )?(?:interesting|good|intriguing) (?:point|questions?)",
     "encouragement": r"keep (?:going|coding|it up|up the|doing)|stay (?:strong|safe|positive|curious)|you(?: ve got| can do| got) this|good luck|believe in you|hang in there|don t give up",
@@ -42,34 +43,34 @@ def overlap(left, right):
     return len(left & right) / len(left | right) if left or right else 0.0
 
 
-def objects(text):
+def objects(text, ignore=()):
     result = set()
     for clause in CLAUSE.split(text):
         items = OBJECT.findall(clause)
         if not items:
             continue
         key = normalize(clause)
-        if any(pattern.search(key) for pattern in SOCIAL.values()):
+        if any(name not in ignore and pattern.search(key) for name, pattern in SOCIAL.items()):
             continue
         distinct = {word for word in key.split() if len(word) > 2 and word not in STOP and not word.isdigit()}
         result.update(item.casefold() for item in items if not item[0].isdigit() or len(distinct) >= 3)
     return result
 
 
-def assess(texts, names, sensitivity):
+def assess(texts, names, sensitivity, ignore=()):
     """Return evidence only when patterns recur across multiple transmissions."""
     if len(texts) < 4:
         return ()
     keys = [normalize(text) for text in texts]
     content = [set(word for word in key.split() if len(word) > 2 and word not in STOP) for key in keys]
-    social = [{name for name, pattern in SOCIAL.items() if pattern.search(key)} for key in keys]
+    social = [{name for name, pattern in SOCIAL.items() if name not in ignore and pattern.search(key)} for key in keys]
     n = len(texts)
     novelty = []
     seen = set()
     for words in content:
         novelty.append(len(words - seen) / max(1, len(words)))
         seen.update(words)
-    motifs = [objects(text) for text in texts]
+    motifs = [objects(text, ignore) for text in texts]
     grounding = sum(bool(items - set().union(*motifs[:index])) for index, items in enumerate(motifs))
     recent = min(n, max(3, n // 2 + 1 + int(sensitivity < 0.35) - int(sensitivity > 0.8)))
     reasons = []
@@ -111,14 +112,15 @@ class RotEngine:
     def restore(self, records):
         for record in records:
             plan = record.get("rot")
-            self.accept(record["text"], record["turn"], plan)
+            self.accept(record.get("rot_text", record["text"]), record["turn"], plan)
             state = record.get("rot_state")
             if isinstance(state, dict):
                 self.stage, self.until, self.healthy = (state["stage"], state["until"], state["healthy"])
 
     def evidence(self):
         pressure = min(1, self.settings.rot_sensitivity * self.theme.rot.get("pressure", 1.0))
-        return assess(list(self.recent), (self.theme.explorer, self.theme.system), pressure)
+        return assess(list(self.recent), (self.theme.explorer, self.theme.system), pressure,
+                      self.theme.rot.get("ignore_social", ()))
 
     def state(self):
         return {"stage": self.stage, "until": self.until, "healthy": self.healthy}
@@ -137,7 +139,7 @@ class RotEngine:
                 self.stage = max(0, self.stage - 1)
                 self.healthy = 0
 
-    def plan(self, turn, *, manual=False, retries=0, last_cue="", pending=None):
+    def plan(self, turn, *, manual=False, retries=0, last_cue="", pending=None, stalled=False):
         if manual:
             reasons, stage = ("manual-fracture",), 4
         elif pending:
@@ -147,6 +149,8 @@ class RotEngine:
             if not self.settings.rot_enabled or turn <= self.until:
                 return None
             reasons = self.evidence()
+            if stalled:
+                reasons = (*reasons, "no-world-progress")
             if not reasons and retries < 3:
                 return None
             reasons = reasons or ("rejected-transmissions",)

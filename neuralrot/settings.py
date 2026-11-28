@@ -15,6 +15,18 @@ STATE = Path(os.environ.get("XDG_STATE_HOME", Path.home() / ".local/state")) / "
 MODELS = ROOT / ".runtime/models"
 SLUG = re.compile(r"[a-z0-9][a-z0-9-]{0,31}")
 MODEL_ID = re.compile(r"[a-zA-Z0-9][a-zA-Z0-9_./:-]{0,127}")
+PERFORMANCES = {
+    "dialogue": "required", "adventure": "required", "ledger": "required", "romance": "required",
+    "irc": "required", "shell": "required", "cats": "optional", "morse": "optional",
+    "equations": "none", "spectrum": "none",
+}
+SPECTRUM_BANDS = ("shortwave", "amateur", "deep-space", "cold-war", "extraterrestrial", "industrial")
+PACK_DEFAULTS = {
+    "model_assist": False, "rotation_seconds": 0.0, "cat_intensity": 3,
+    "morse_wpm": 24, "morse_timing": False, "equation_mode": "mixed",
+    "equation_depth": 3, "equation_width": 67, "spectrum_band": "shortwave",
+    "spectrum_fps": 12, "spectrum_bandwidth": 0.0, "spectrum_density": 8, "spectrum_noise": 0.35,
+}
 
 
 @dataclass
@@ -53,6 +65,19 @@ class Settings:
     storage_mib: int
     max_segments: int
     auto_resume: bool
+    model_assist: bool
+    rotation_seconds: float
+    cat_intensity: int
+    morse_wpm: int
+    morse_timing: bool
+    equation_mode: str
+    equation_depth: int
+    equation_width: int
+    spectrum_band: str
+    spectrum_fps: int
+    spectrum_bandwidth: float
+    spectrum_density: int
+    spectrum_noise: float
 
     def validate(self):
         limits = {
@@ -68,6 +93,9 @@ class Settings:
             "artifact_senses": (0, 1),
             "segment_kib": (64, 8192), "storage_mib": (1, 1024),
             "max_segments": (1, 512),
+            "rotation_seconds": (0, 86400), "cat_intensity": (1, 5), "morse_wpm": (5, 45),
+            "equation_depth": (1, 5), "equation_width": (24, 120), "spectrum_fps": (1, 24),
+            "spectrum_bandwidth": (0, 20000), "spectrum_density": (1, 20), "spectrum_noise": (0, 1),
         }
         for key, (low, high) in limits.items():
             value = getattr(self, key)
@@ -85,6 +113,8 @@ class Settings:
             raise ValueError("invalid theme ID or mode")
         if self.format not in ("completion", "chat"):
             raise ValueError("format must be completion or chat")
+        if self.equation_mode not in ("mixed", "coherent", "surreal") or self.spectrum_band not in SPECTRUM_BANDS:
+            raise ValueError("unknown equation mode or spectrum band")
         if self.segment_kib > self.storage_mib * 1024:
             raise ValueError("segment_kib must fit within storage_mib")
         if self.tokens > self.context // 2:
@@ -97,7 +127,7 @@ def read_toml(path):
         return tomllib.load(handle)
 
 
-DEFAULTS = read_toml(ROOT / "config.example.toml")
+DEFAULTS = PACK_DEFAULTS | read_toml(ROOT / "config.example.toml")
 
 
 def load_settings(path=None, *, theme_defaults=None, **overrides):
@@ -119,9 +149,9 @@ class Theme:
     signal: str
     palette: tuple[int, int, int]
     seed: str
-    explorer_prompt: str
-    system_prompt: str
-    mutations: tuple[str, ...]
+    explorer_prompt: str = ""
+    system_prompt: str = ""
+    mutations: list[str] = field(default_factory=list)
     explorer_example: list[str] | None = None
     system_example: list[str] | None = None
     presentation: str = "terminal"
@@ -133,10 +163,19 @@ class Theme:
     system_frame: str = "Print the terminal's response."
     sampling: dict = field(default_factory=dict)
     rot: dict = field(default_factory=dict)
+    performance: str = "dialogue"
+    chrome: str = "full"
+    weight: float = 1.0
+    dwell_seconds: float = 0.0
+
+    @property
+    def backend_policy(self):
+        return PERFORMANCES[self.performance]
 
     def snapshot(self):
         return {key: getattr(self, key) for key in ("id", "name", "line", "explorer", "system", "signal",
-                                                  "palette", "background", "seed", "presentation", "status")}
+                                                  "palette", "background", "seed", "presentation", "status",
+                                                  "performance", "chrome")}
 
 
 def theme_paths():
@@ -153,11 +192,18 @@ def load_theme(theme_id):
         theme = Theme(id=theme_id, **read_toml(path))
     except TypeError as error:
         raise ValueError(f"{path}: {error}") from error
-    limits = {"name": 24, "line": 72, "explorer": 18, "system": 18, "signal": 22,
+    if not isinstance(theme.performance, str) or theme.performance not in PERFORMANCES or theme.chrome not in ("full", "channel", "bare"):
+        raise ValueError(f"{path}: unknown performance or chrome")
+    for value, lower, upper in ((theme.weight, 0, 100), (theme.dwell_seconds, 0, 86400)):
+        if type(value) not in (int, float) or not lower <= value <= upper:
+            raise ValueError(f"{path}: invalid rotation weight or dwell time")
+    limits = {"name": 32, "line": 72, "explorer": 18, "system": 18, "signal": 22,
               "seed": 360, "explorer_prompt": 520, "system_prompt": 520,
               "explorer_frame": 100, "system_frame": 100, "status": 95, "presentation": 24}
     for key, limit in limits.items():
         value = getattr(theme, key)
+        if key.endswith("_prompt") and theme.backend_policy == "none" and value == "":
+            continue
         if not isinstance(value, str) or not value.strip() or len(value) > limit:
             raise ValueError(f"{path}: {key} must contain 1–{limit} characters")
     for example in (theme.explorer_example, theme.system_example):
@@ -172,7 +218,7 @@ def load_theme(theme_id):
         raise ValueError(f"{path}: background requires an ANSI color index or -1 for the terminal default")
     if type(theme.seal_signatures) is not bool:
         raise ValueError(f"{path}: seal_signatures must be boolean")
-    if not isinstance(theme.mutations, list) or not 1 <= len(theme.mutations) <= 32 or any(
+    if not isinstance(theme.mutations, list) or not int(theme.backend_policy == "required") <= len(theme.mutations) <= 32 or any(
         not isinstance(item, str) or not 1 <= len(item) <= 160 for item in theme.mutations
     ):
         raise ValueError(f"{path}: expected 1–32 mutation strings up to 160 characters")
@@ -184,7 +230,9 @@ def load_theme(theme_id):
     ):
         raise ValueError(f"{path}: unknown procedural artifact")
     tuning = {"temperature", "top_p", "top_k", "repeat_penalty", "tokens", "explorer_tokens",
-              "pause", "typing_ms", "glitch_chance", "artifact_every", "artifact_senses"}
+              "pause", "typing_ms", "glitch_chance", "artifact_every", "artifact_senses"} | (
+                  set(PACK_DEFAULTS) - {"rotation_seconds", "model_assist"}
+              )
     if not isinstance(theme.sampling, dict) or theme.sampling.keys() - tuning:
         raise ValueError(f"{path}: unknown theme sampling setting")
     Settings(**(DEFAULTS | theme.sampling)).validate()
@@ -193,8 +241,15 @@ def load_theme(theme_id):
 
 
 def validate_rot(profile, path):
-    if not isinstance(profile, dict) or profile.keys() - {"pressure", "cooldown", "switch", "mutate", "corrupt", "fracture"}:
+    if not isinstance(profile, dict) or profile.keys() - {"pressure", "cooldown", "switch", "mutate", "corrupt",
+                                                          "fracture", "ignore_social"}:
         raise ValueError(f"{path}: unknown ROT profile setting")
+    ignore = profile.get("ignore_social", [])
+    if not isinstance(ignore, list) or len(ignore) > 8 or any(
+        name not in ("apology", "gratitude", "praise", "encouragement", "greeting", "farewell",
+                     "agreement", "assistant") for name in ignore
+    ):
+        raise ValueError(f"{path}: invalid social signals in ROT profile")
     pressure, cooldown = profile.get("pressure", 1), profile.get("cooldown", 0)
     if type(pressure) not in (float, int) or not 0.25 <= pressure <= 2:
         raise ValueError(f"{path}: ROT pressure must be between 0.25 and 2")

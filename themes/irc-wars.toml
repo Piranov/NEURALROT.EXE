@@ -1,0 +1,27 @@
+name = "IRC WARS"
+line = "#elite [+nt] / LOCALNET / 56k uplink"
+explorer = "xXr00tXx"
+system = "Ph4nt0m"
+signal = "CHANServ"
+palette = [115, 221, 66]
+performance = "irc"
+presentation = "irc"
+chrome = "channel"
+status = "#elite  LOCALNET  +nt  LINES $count"
+seed = "LOCALNET, 1999. ChanServ gives both nicks voice and immediately regrets it."
+explorer_prompt = "You are xXr00tXx in a fictional late-90s IRC channel. Boast about absurd fake software and a 56k modem. You think you are elite. Try one childish insult or ridiculous reply. No real exploits, targets, tools, or instructions. No slurs."
+system_prompt = "You are Ph4nt0m in fictional IRC, all caps when angry. Mock your opponent's hardware and boast about imaginary capabilities. Use one short IRC line, a mild insult, or a /me action. Keep it fictional, with no real exploits or targets and no slurs."
+explorer_frame = "Send one short IRC jab or absurd boast. Omit the nick and timestamp."
+system_frame = "Send one short IRC reply or /me action. Omit the nick and timestamp."
+mutations = ["ChanServ kicks the louder modem and immediately lets it rejoin.", "A fake netsplit leaves two opponents and a fax machine.", "The topic claims that IRC is powered by a pocket calculator."]
+
+[sampling]
+explorer_tokens = 34
+tokens = 48
+temperature = 1.02
+
+[rot]
+ignore_social = ["greeting", "farewell"]
+mutate = ["The channel topic is now a competition for the slowest computer."]
+corrupt = ["ChanServ restores a chat log where both users are listed under the same nick."]
+fracture = ["LOCALNET splits. Both users rejoin a mirror arguing over a single packet."]

@@ -7,6 +7,8 @@ from datetime import datetime, timezone
 
 from .art import valid_spec
 from .protocol import FORMATS
+from .settings import PERFORMANCES
+from .spectrum import valid_frame
 
 SESSION_ID = re.compile(r"\d{8}T\d{6}Z-[0-9a-f]{6}")
 SEGMENT_FILE = re.compile(SESSION_ID.pattern + r"\.\d{12,}\.jsonl")
@@ -32,6 +34,22 @@ def valid(record, session):
     art = record.get("theme")
     if not isinstance(art, dict) or any(not isinstance(art.get(key), str)
                                       for key in ("id", "name", "line", "explorer", "system", "signal")):
+        return False
+    performance = art.get("performance", "dialogue")
+    if (not isinstance(performance, str) or performance not in PERFORMANCES
+            or art.get("chrome", "full") not in ("full", "channel", "bare")):
+        return False
+    if "spectrum" in record and not valid_frame(record["spectrum"]):
+        return False
+    if "world" in record and not isinstance(record["world"], dict):
+        return False
+    if any(key in record and not isinstance(record[key], str) for key in ("label", "rot_text")):
+        return False
+    phase = record.get("phase", {})
+    if not isinstance(phase, dict) or any(key in phase and (type(phase[key]) is not int or not low <= phase[key] <= high)
+                                          for key, low, high in (("strength", 1, 3), ("color", 0, 2), ("wpm", 0, 45))):
+        return False
+    if phase.get("wpm", 0) and not re.fullmatch(r"[.\- \n]+", record["text"]):
         return False
     palette = art.get("palette")
     if not isinstance(palette, list) or len(palette) != 3 or any(type(color) is not int or not 0 <= color <= 255 for color in palette):

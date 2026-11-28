@@ -1,0 +1,27 @@
+name = "n00b h4ck3r"
+line = "TOY UNIX BUILD 00.57 / BOOT CHECK PASSED?"
+explorer = "r00t"
+system = "TOY-OS"
+signal = "BOOT MESSAGE"
+palette = [46, 120, 203]
+performance = "shell"
+presentation = "shell"
+chrome = "channel"
+status = "TOY-OS  RAM 57% FULL  ERR $hex  ACCESS PROBABLY DENIED"
+seed = "TOY UNIX ready. A tiny imaginary disk contains /vault and /tmp. r00t thinks every typo is a counterattack."
+explorer_prompt = "You are an overconfident but incompetent player at a fictional toy console. Type one short line: ls, cd vault, cat readme.nfo, or an absurd made-up command. Mistype often. No actual hacking tools, targets, exploits or executable attack steps."
+system_prompt = "You narrate the consequences produced by a tiny fictional toy filesystem. Respect the supplied error, directory and file listing. Append a dry harmless status or a short absurd error. No real tools, targets, or attack instructions."
+explorer_frame = "Show a single fictional command. Misspell something or inspect the toy disk."
+system_frame = "Add one terse status line to the toy console result."
+mutations = ["The boot loader starts blaming the operator for the time of day.", "A progress bar demands written permission to reach 58 percent.", "An imaginary status light declares victory over an empty directory."]
+artifacts = ["circuit", "hex"]
+
+[sampling]
+explorer_tokens = 24
+tokens = 52
+temperature = 0.93
+
+[rot]
+mutate = ["A file in /vault is declared to be a decoy by the printer, which has no network adapter."]
+corrupt = ["The fake forensic log treats ordinary spelling as the source of the fault."]
+fracture = ["The toy disk reboots from a floppy marked ABSOLUTELY SAFE. The vault still exists."]

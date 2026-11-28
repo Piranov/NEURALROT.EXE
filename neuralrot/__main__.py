@@ -3,6 +3,7 @@ import curses
 import itertools
 import json
 import random
+import shutil
 import signal
 import sys
 import time
@@ -11,10 +12,12 @@ from contextlib import closing
 from dataclasses import replace
 from pathlib import Path
 
-from .backend import BackendError, Ollama
+from .backend import BackendError, ModelMissing, Ollama
 from .display import with_terminal
 from .engine import Dialogue, live
+from .performances import procedural_live, reveal_morse
 from .settings import CONFIG, ROOT, STATE, load_settings, load_theme, theme_paths
+from .spectrum import spectrum_live
 from .text import clean, inline
 from .transcript import Archive, new_id
 
@@ -34,6 +37,8 @@ def parser():
     cli.add_argument("--settings", type=Path, help="read this TOML config instead of the user config")
     cli.add_argument("--theme", help="use a built-in or user theme ID")
     cli.add_argument("--random-theme", action="store_true", help="start in a randomly selected environment")
+    cli.add_argument("--rotate", type=float, metavar="SECONDS", help="automatically switch worlds after this dwell time")
+    cli.add_argument("--model-assist", action="store_true", help="occasionally use a model for cats or Morse")
     cli.add_argument("--model", help="use this locally installed Ollama model")
     cli.add_argument("--threads", type=int, help="number of CPU inference threads")
     cli.add_argument("--surrealism", type=float, metavar="0..1", help="adjust sampling intensity")
@@ -62,10 +67,19 @@ def playback(view, first, records, speed):
         view.seek(first["turn"] - 1)
     for record in itertools.chain((first,), records):
         view.wait(max(0, anchor + record["started"] / speed - time.monotonic()))
+        if record.get("spectrum"):
+            view.commit(record)
+            continue
         role = record["role"]
-        view.begin(role, record["theme"][role], record["cue"], record)
-        view.target(clean(record["text"]))
-        view.drain()
+        view.begin(role, record.get("label", record["theme"][role]), record["cue"], record)
+        text = clean(record["text"])
+        wpm = (record.get("phase") or {}).get("wpm", 0)
+        if view.interactive and wpm:
+            view.interval = 0
+            reveal_morse(view, text, wpm, speed)
+        else:
+            view.target(text)
+            view.drain()
         view.commit(record)
     view.cancel("END OF TAPE", "")
     view.wait(1.25 / speed)
@@ -73,6 +87,57 @@ def playback(view, first, records, speed):
 
 def stop(_signum, _frame):
     raise KeyboardInterrupt
+
+
+def pick_theme(exclude=None, offline=False):
+    candidates = [load_theme(name) for name in sorted(theme_paths()) if name != exclude]
+    themes = [theme for theme in candidates if theme.weight and (not offline or theme.backend_policy != "required")]
+    if not themes:
+        raise ValueError("no other environments have a positive rotation weight")
+    return random.choices(themes, weights=[theme.weight for theme in themes], k=1)[0]
+
+
+def run_session(theme, settings, archive, session, retained, args):
+    last = retained[-1] if retained else None
+    backend = None
+    if theme.backend_policy == "required":
+        backend = Ollama(settings)
+    elif theme.backend_policy == "optional" and settings.model_assist:
+        try:
+            backend = Ollama(settings)
+        except ValueError as error:
+            if args.debug:
+                print(f"neuralrot: {inline(str(error))}", file=sys.stderr, flush=True)
+    dwell = (theme.dwell_seconds or settings.rotation_seconds) if settings.rotation_seconds else float("inf")
+    deadline = time.monotonic() + dwell
+    archived_model = settings.model if backend else "procedural"
+
+    def run(view):
+        if view.interactive and retained:
+            view.seek(retained[0]["turn"] - 1)
+            for record in retained:
+                view.commit(record)
+        elif not view.interactive and (args.debug or theme.performance not in ("morse", "equations", "cats")):
+            details = f" / {archived_model}" if args.debug else ""
+            print(f"NEURALROT.EXE {inline(theme.name)} / {session}{details}", file=sys.stderr, flush=True)
+        if theme.performance == "spectrum":
+            return spectrum_live(theme, settings, archive, view, session, args.turns, last, deadline)
+        if theme.backend_policy != "required":
+            return procedural_live(theme, settings, backend, archive, view, session, args.turns, last, deadline)
+        dialogue = Dialogue(theme, settings)
+        for record in retained:
+            dialogue.accept(record)
+        if dialogue.world and last and last.get("world"):
+            dialogue.world.restore(last["world"])
+        dialogue.rot.restore(retained)
+        return live(backend, dialogue, archive, view, session, args.turns, deadline)
+
+    try:
+        with_terminal(settings, theme.snapshot(), session, archived_model, settings.mode, run,
+                      headless=args.headless, offset=last["elapsed"] if last else 0, debug=args.debug)
+    finally:
+        if backend:
+            backend.close()
 
 
 def main():
@@ -91,13 +156,15 @@ def main():
         if args.config:
             print(CONFIG)
             print("Example:", ROOT / "config.example.toml")
+            print("Channel pack:", ROOT / "config.channel-pack.toml")
             return 0
         if args.list_themes:
             for name in sorted(theme_paths()):
                 print(f"{name:12} {inline(load_theme(name).line)}")
             return 0
         overrides = {"theme": args.theme, "model": args.model, "mode": args.mode, "threads": args.threads,
-                     "surrealism": args.surrealism, "procedural": False if args.no_art else None}
+                     "surrealism": args.surrealism, "procedural": False if args.no_art else None,
+                     "rotation_seconds": args.rotate, "model_assist": True if args.model_assist else None}
         settings = load_settings(args.settings, **overrides)
         if args.pull:
             settings.endpoint = ""
@@ -134,6 +201,8 @@ def main():
                               headless=args.headless, speed=args.speed, offset=first["started"],
                               observe=presentation.get("observe", False), debug=args.debug)
             return 0
+        if settings.rotation_seconds and args.turns:
+            cli.error("--turns requires a single session; use --rotate 0 to disable rotation")
         with archive.writer():
             resume = args.resume
             if resume is None and not args.random_theme and settings.auto_resume and archive.summaries():
@@ -147,33 +216,28 @@ def main():
                 last = retained[-1]
                 if args.theme and args.theme != last["theme"]["id"]:
                     raise ValueError("resume requires the original theme")
-                overrides.update(theme=last["theme"]["id"], model=args.model or last["model"])
+                overrides["theme"] = last["theme"]["id"]
+                if last["model"] != "procedural":
+                    overrides["model"] = args.model or last["model"]
+            offline = not (settings.endpoint or shutil.which("ollama"))
             if args.random_theme:
-                overrides["theme"] = random.choice(sorted(theme_paths()))
-            theme = load_theme(overrides["theme"] or settings.theme)
-            settings = load_settings(args.settings, theme_defaults=theme.sampling, **overrides)
-            dialogue = Dialogue(theme, settings)
-            for record in retained:
-                dialogue.accept(record)
-            dialogue.rot.restore(retained)
-            backend = Ollama(settings)
-
-            def run(view):
-                if view.interactive:
-                    if retained:
-                        view.seek(retained[0]["turn"] - 1)
-                    for record in retained:
-                        view.commit(record)
-                else:
-                    details = f" / {settings.model}" if args.debug else ""
-                    print(f"NEURALROT.EXE {inline(theme.name)} / {session}{details}", file=sys.stderr, flush=True)
-                live(backend, dialogue, archive, view, session, args.turns)
-
-            try:
-                with_terminal(settings, theme.snapshot(), session, settings.model, settings.mode, run,
-                              headless=args.headless, offset=dialogue.elapsed, debug=args.debug)
-            finally:
-                backend.close()
+                theme = pick_theme(offline=offline)
+            else:
+                theme = load_theme(overrides["theme"] or settings.theme)
+            while True:
+                settings = load_settings(args.settings, theme_defaults=theme.sampling,
+                                         **(overrides | {"theme": theme.id}))
+                try:
+                    run_session(theme, settings, archive, session, retained, args)
+                except ModelMissing:
+                    if not settings.rotation_seconds:
+                        raise
+                    offline = True
+                if not settings.rotation_seconds:
+                    break
+                theme = pick_theme(exclude=theme.id, offline=offline)
+                session, retained = new_id(), []
+                overrides["model"] = args.model
         return 0
     except KeyboardInterrupt:
         return 0

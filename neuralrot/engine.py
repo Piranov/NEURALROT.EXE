@@ -12,6 +12,7 @@ from .backend import BackendError, MAX_REPLY, ModelMissing
 from .protocol import FORMATS
 from .rot import RotEngine
 from .text import clean, seal_signatures
+from .worlds import make_world
 
 ROLES = ("explorer", "system")
 WORDS = re.compile(r"\w+")
@@ -22,7 +23,10 @@ ROLE_BREAK = re.compile(
     r"\[(?:transmit|produce|write|print|emit) (?:an?(?:other)? |one |the next ))"
 )
 FRAME_ECHO = re.compile(r"(?im)^\s*\(?Next transmission(?::[^\n]*)?\)?[ \t]*(?:\n|$)")
-INTERNAL_HEADER = re.compile(r"(?im)^\s*(?:plate on this channel|recovered from the previous feed):")
+INTERNAL_HEADER = re.compile(
+    r"(?im)^\s*(?:(?:plate on this channel|recovered from the previous feed|"
+    r"private cached memories|outstanding tickets):|toy console, current directory\b)"
+)
 ASSISTANT_REFUSAL = re.compile(
     r"(?im)^\s*(?:i(?:'m| am) sorry[,\s]+(?:but\s+)?)?"
     r"i (?:can(?:not|'t)|will not|am unable to) [^\n]*"
@@ -99,6 +103,7 @@ class Dialogue:
         self.anchor_until = 0
         self.last_cue = ""
         self.rot = RotEngine(theme, settings)
+        self.world = make_world(theme)
         self.turn = 0
         self.elapsed = 0
 
@@ -121,6 +126,8 @@ class Dialogue:
             blocks.append("Recovered from the previous feed:\n" + "\n".join(memories))
         if artifact and artifact["feed"]:
             blocks.append("Plate on this channel:\n" + "\n".join(plate(artifact)))
+        if self.world:
+            blocks.append(self.world.context(self.role))
         frame = getattr(self.theme, self.role + "_frame")
         if style and style != self.theme.presentation:
             frame = f"{frame} {FORMATS[style]}"
@@ -226,7 +233,7 @@ def generation(backend, messages, role, labels, rejected, seal, instructions):
     return inbox, stopped, worker
 
 
-def live(backend, dialogue, archive, view, session, turns):
+def live(backend, dialogue, archive, view, session, turns, deadline=float("inf")):
     settings, theme = dialogue.settings, dialogue.theme
     instructions = set().union(*(instruction_spans(getattr(theme, f"{role}_{field}"))
                                  for role in ROLES for field in ("prompt", "frame")))
@@ -239,13 +246,13 @@ def live(backend, dialogue, archive, view, session, turns):
     incident = artifact = None
     incident_at = 0
     superseded = []
-    while end is None or dialogue.turn < end:
+    while (end is None or dialogue.turn < end) and time.monotonic() < deadline:
         number = dialogue.turn + 1
         manual = view.take_fracture()
         stalled = incident and incident["stage"] < settings.rot_max_stage and rejected - incident_at >= 3
         if not incident or manual or stalled:
             plan = rot.plan(number, manual=manual, retries=rejected, last_cue=cue or dialogue.last_cue,
-                            pending=incident if stalled else None)
+                            pending=incident if stalled else None, stalled=getattr(dialogue.world, "stalled", 0) >= 4)
             if plan:
                 if incident and len(superseded) < 4:
                     superseded.append(incident)
@@ -264,10 +271,11 @@ def live(backend, dialogue, archive, view, session, turns):
         messages = dialogue.messages(cue, rejected, intervention=incident, artifact=artifact, style=style)
         role = dialogue.role
         label = getattr(theme, role)
+        label = getattr(dialogue.world, "label", str)(label)
         peer = getattr(theme, ROLES[(dialogue.turn + 1) % 2])
 
         began = time.monotonic()
-        scene = {"format": style, "artifact": artifact, "rot": incident}
+        scene = {"format": style, "artifact": artifact, "rot": incident, "label": label}
         view.begin(role, label, cue, scene)
         backend.start()
         inbox, stopped, worker = generation(backend, messages, role, (peer, label), rejected,
@@ -294,7 +302,7 @@ def live(backend, dialogue, archive, view, session, turns):
         if event == "missing":
             remedy = (f"run neuralrot --pull --model {settings.model}" if not settings.endpoint
                       else "install the model on the configured loopback backend")
-            raise ValueError(f"{value}; {remedy}")
+            raise ModelMissing(f"{value}; {remedy}")
         if event == "error":
             failures += 1
             delay = max(idle, min(30, 2 ** min(failures - 1, 5)))
@@ -302,40 +310,52 @@ def live(backend, dialogue, archive, view, session, turns):
                 backend.close()
             diagnostics["carrier-lost"] += 1
             view.cancel(f"CARRIER LOST / retry in {ceil(delay)}s", value)
-            view.wait(delay)
+            view.wait(max(0, min(delay, deadline - time.monotonic())))
             continue
         failures = 0
         fresh_scene = incident and incident["stage"] >= 3
+        repeat_commands = dialogue.world and theme.performance in ("adventure", "shell") and role == "explorer"
         issue = value if event == "rejected" else degenerate(
-            value, () if fresh_scene else dialogue.recent[role], "" if fresh_scene else dialogue.last)
+            value, () if fresh_scene or repeat_commands else dialogue.recent[role],
+            "" if fresh_scene or repeat_commands else dialogue.last)
+        substitute = False
         if issue:
             rejected += 1
             diagnostics[issue] += 1
+            fallback = getattr(dialogue.world, "fallback", None)
+            if fallback and rejected >= 4:
+                value = fallback(role)
+                substitute = True
+                diagnostics["in-world recovery"] += 1
+        if issue and not substitute:
             if rejected >= 2 and not incident:
                 cue = random.choice([mutation for mutation in theme.mutations if mutation != cue] or theme.mutations)
             delay = min(12, 0.7 * rejected)
             view.cancel(issue.upper(), "retuning")
-            view.wait(max(delay, idle))
+            view.wait(max(0, min(max(delay, idle), deadline - time.monotonic())))
             continue
         reset_history = rejected >= 2 and not incident
         rejected = 0
         rot.accept(value, number, incident)
+        output = dialogue.world.record(role, value, cue) if dialogue.world else value
         record = {
             "version": 1, "id": session, "turn": number,
             "theme": theme.snapshot(), "model": settings.model,
-            "role": role, "input": messages[-1]["content"], "text": value, "cue": cue,
+            "role": role, "input": messages[-1]["content"], "text": output, "cue": cue,
             "started": round(began - start, 3), "elapsed": round(ended - start, 3),
             "reset_history": reset_history,
             **scene, "rot_state": rot.state(),
             "diagnostics": dict(diagnostics),
             "rot_attempts": superseded,
-            "metrics": backend.stats,
+            "metrics": {} if substitute else backend.stats,
             "presentation": {"observe": settings.mode == "observe", "typing_ms": settings.typing_ms,
                              "glitch_chance": settings.glitch_chance},
         }
+        if dialogue.world:
+            record.update(world=dialogue.world.snapshot(), rot_text=value)
         archive.append(record)
         dialogue.accept(record)
-        view.target(value)
+        view.target(output)
         view.drain()
         view.commit(record)
         cue = ""
@@ -343,4 +363,4 @@ def live(backend, dialogue, archive, view, session, turns):
         superseded = []
         diagnostics.clear()
         if end is None or dialogue.turn < end:
-            view.wait(max(0, ended + max(settings.pause, idle) - time.monotonic()))
+            view.wait(max(0, min(ended + max(settings.pause, idle), deadline) - time.monotonic()))

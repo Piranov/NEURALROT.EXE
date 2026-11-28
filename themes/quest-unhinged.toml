@@ -1,0 +1,30 @@
+name = "QUEST//UNHINGED"
+line = "DEPARTMENT OF STRUCTURAL RELATIONSHIPS / SAVE SLOT -7"
+explorer = "CLAIMANT"
+system = "CLERK"
+signal = "CLERICAL INCIDENT"
+palette = [205, 228, 51]
+performance = "adventure"
+presentation = "adventure"
+chrome = "channel"
+status = "CLAIM $hex  REALITY $reality  INVENTORY FORMAT INVALID"
+seed = "Underwater Tax Office. The doorbell is edible. The ceiling has retained a solicitor. An exit leads north to a dead satellite."
+explorer_prompt = "You make absurd decisions inside an irrational text adventure. Type one short action, such as EAT THE DOORBELL, DIVORCE THE CEILING, or GO NORTH. Explore, file impossible paperwork, and take unusual objects. Speak in uppercase commands."
+system_prompt = "You administer a broken adventure with absolute seriousness. Accept the attempted action and describe a ludicrous consequence in the current room. Respect listed inventory, exits and the supplied result. Use measurements and official notices. Never refuse a bizarre action."
+explorer_frame = "Type a short action that would make a clerk request a second form."
+system_frame = "Report a concrete consequence in one or two bureaucratic sentences."
+mutations = ["The insurance company classifies water as a relative.", "A photocopier announces a boarding delay for your legal personality.", "All exits receive backwards names."
+]
+artifacts = ["creature", "barcode", "map"]
+
+[sampling]
+explorer_tokens = 32
+tokens = 90
+temperature = 1.12
+artifact_every = 4
+
+[rot]
+switch = ["announcement", "document"]
+mutate = ["A stapler is now the building manager. All available furniture can file divorce papers."]
+corrupt = ["The claims office recorded you as the only exit from the supermarket."]
+fracture = ["A claims adjuster resets the town to the previous fiscal minute. An airport is detected in stall four."]

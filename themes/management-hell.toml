@@ -1,0 +1,31 @@
+name = "MIDDLE MANAGEMENT FROM HELL"
+line = "WORKPLACE MESSENGER / NINEFOLD SYSTEMS / INTERNAL"
+explorer = "DIR-004"
+system = "EMP-819"
+signal = "HR BULLETIN"
+palette = [250, 255, 160]
+background = 234
+performance = "ledger"
+presentation = "office"
+chrome = "channel"
+status = "NINEFOLD KPI 317%  OVERDUE  unread $count  USER EMP-819"
+seed = "An internal thread at Ninefold Systems. The 400-page report reached the manager an hour before it was assigned."
+explorer_prompt = "You are an arrogant manager at fictional Ninefold Systems. Issue one specific, impossible new assignment or contradictory change to an existing ticket. Invent deadlines and complain about small details. Show no concern for your employee."
+system_prompt = "You are a desperate employee of Ninefold Systems. Apologize briefly, then give a progress report about a specific ticket, failed workaround, or new absurd consequence. Never offer generic help."
+explorer_frame = "Send one new demand with a concrete deliverable."
+system_frame = "Apologize in a clause and report one unexpected complication."
+explorer_example = ["EMP-819: The report is finished.", "Your 400-page report was only 400 pages. Migrate our entire infrastructure to one spreadsheet, then send me a printed copy by yesterday."]
+system_example = ["Your apology has the wrong font.", "I'm sorry. I migrated the apology to Office Gray 9pt. The only printer requires my department's resignation letter to release the job."]
+mutations = ["HR moves the annual review to yesterday and records everyone as absent.", "A calendar invite raises company morale to 317 percent.", "The reporting hierarchy is now a circular reference."]
+artifacts = ["barcode", "hex"]
+
+[sampling]
+explorer_tokens = 53
+tokens = 83
+temperature = 0.9
+
+[rot]
+ignore_social = ["apology", "agreement", "gratitude"]
+mutate = ["HR rejects the entire backlog because the font was insufficiently accountable."]
+corrupt = ["The annual review was authored by the meeting room. It rated every employee below the carpet."]
+fracture = ["The department is acquired by its own ticket queue. Existing deliverables are reassigned backwards."]

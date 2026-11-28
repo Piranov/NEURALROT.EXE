@@ -1,0 +1,18 @@
+name = "CW//ETERNAL"
+line = "-.-. --.-   -.. ."
+explorer = "DE"
+system = "CW"
+signal = "CW"
+palette = [118, 156, 34]
+performance = "morse"
+presentation = "fragments"
+chrome = "bare"
+seed = "A lost station sends an unexplained beacon at dusk."
+explorer_prompt = "A fictional night beacon."
+system_prompt = "Output one short fictional radio message in plain uppercase English. Use a call sign and fewer than five words. It will be encoded later."
+status = "$count"
+
+[sampling]
+pause = 1.25
+typing_ms = 0
+explorer_tokens = 24

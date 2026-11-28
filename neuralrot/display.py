@@ -5,9 +5,11 @@ import time
 import unicodedata
 from collections import deque
 from functools import lru_cache
+from itertools import groupby
 
 from .art import plate
-from .protocol import heading, telemetry
+from .protocol import telemetry, transmission
+from .spectrum import LEVELS, PALETTE, columns
 
 from .text import clean, inline
 
@@ -101,17 +103,22 @@ class TextView:
             print(f"[{status}] {inline(detail)}", file=sys.stderr, flush=True)
 
     def commit(self, record):
-        label = inline(record["theme"][record["role"]])
+        label = inline(record.get("label", record["theme"][record["role"]]))
         style = record.get("format", record["theme"].get("presentation", "terminal"))
         if record["cue"]:
             print(f"[{inline(record['theme']['signal'])}] {inline(record['cue'])}", flush=True)
         if self.procedural and (lines := plate(record.get("artifact"))):
             print("\n".join(lines), flush=True)
-        title = (f"[{record['turn']:06d} {label}]" if style == "terminal"
-                 else heading(style, record["role"], label, record["turn"]))
+        text = clean(record["text"])
+        if style == "terminal":
+            title = f"[{record['turn']:06d} {label}]"
+        else:
+            title, text = transmission(style, record["role"], label, record["turn"], text)
         if title:
             print(title, flush=True)
-        print(f"{clean(record['text'])}\n", flush=True)
+        print(f"{text}\n", flush=True)
+        if self.debug and record["theme"].get("performance") == "morse":
+            print(f"[DECODE] {inline(record['input'])}", file=sys.stderr, flush=True)
         if self.debug and (metrics := record.get("metrics")):
             print(f"[OLLAMA] prompt={metrics.get('prompt_eval_count', '?')} output={metrics.get('eval_count', '?')}",
                   file=sys.stderr, flush=True)
@@ -121,6 +128,9 @@ class TextView:
 
     def wait(self, duration):
         time.sleep(duration)
+
+    def scan(self, frame):
+        pass
 
 
 class Terminal:
@@ -133,6 +143,12 @@ class Terminal:
         self.debug = debug
         self.procedural = settings.procedural
         self.style = art.get("presentation", "terminal")
+        self.chrome = art.get("chrome", "full")
+        self.performance = art.get("performance", "dialogue")
+        self.phase = {}
+        self.spectrum = None
+        self.spectrum_colors = [curses.A_NORMAL] * len(PALETTE)
+        self.decoded = ""
         self.decay = 0
         self.last_plan = ""
         self.metrics = {}
@@ -147,8 +163,8 @@ class Terminal:
         self.glitch = 0 if self.observe else settings.glitch_chance
         self.colors = [0, 0, 0]
         self.entries = deque(maxlen=20)
-        if isinstance(art.get("seed"), str):
-            self.entries.append(("system", inline(art["system"]), "", clean(art["seed"]), 0, self.style, ()))
+        if self.chrome != "bare" and isinstance(art.get("seed"), str):
+            self.entries.append(("system", inline(art["system"]), "", clean(art["seed"]), 0, self.style, (), {}))
         self.active = None
         self.count = 0
         self.status = "DIALING"
@@ -179,6 +195,10 @@ class Terminal:
                     self.colors[index - 1] = curses.color_pair(index)
                 if background >= 0:
                     window.bkgd(" ", self.colors[-1])
+                if self.performance == "spectrum" and curses.COLORS >= 256:
+                    for index, color in enumerate(PALETTE, 4):
+                        curses.init_pair(index, color, background)
+                        self.spectrum_colors[index - 4] = curses.color_pair(index)
             except curses.error:
                 pass
 
@@ -193,6 +213,7 @@ class Terminal:
 
     def begin(self, role, label, cue, scene=None):
         scene = scene or {}
+        self.phase = scene.get("phase") or {}
         self.active = (role, inline(label), inline(cue), scene.get("format", self.style),
                        plate(scene.get("artifact")) if self.procedural else ())
         if plan := scene.get("rot"):
@@ -226,11 +247,16 @@ class Terminal:
 
     def commit(self, record):
         self.count = record["turn"]
-        label = inline(record["theme"][record["role"]])
-        self.entries.append((record["role"], inline(record["theme"][record["role"]]),
+        if spectrum := record.get("spectrum"):
+            self.scan(spectrum)
+            return
+        label = inline(record.get("label", record["theme"][record["role"]]))
+        self.entries.append((record["role"], label,
                              inline(record["cue"]), clean(record["text"]), self.count,
                              record.get("format", self.style),
-                             plate(record.get("artifact")) if self.procedural else ()))
+                             plate(record.get("artifact")) if self.procedural else (),
+                             record.get("phase") or {}))
+        self.decoded = inline(record["input"]) if self.debug and self.performance == "morse" else ""
         self.active = None
         self.status = "ARCHIVE PLAYBACK" if self.mode == "replay" else self.channel_status(label, "STANDBY")
         self.decay = (record.get("rot_state") or {}).get("stage", self.decay)
@@ -247,6 +273,10 @@ class Terminal:
     def take_fracture(self):
         result, self.fracture = self.fracture, False
         return result
+
+    def scan(self, frame):
+        self.spectrum = frame
+        self.dirty = True
 
     def wait(self, duration):
         until = time.monotonic() + duration
@@ -296,18 +326,29 @@ class Terminal:
                 except curses.error:
                     pass
 
+        if self.performance == "spectrum":
+            self.draw_spectrum(put, height, width, pale, dim)
+            self.window.refresh()
+            return
+
+        if self.chrome == "bare":
+            self.draw_bare(put, height, width, pale, dim, blink)
+            self.window.refresh()
+            return
+
         art = self.art
         gutter = 2 if width >= 28 else 0
         rail = width - 1
         separator = {"radio": "━", "fragments": "▓", "dialogue": "·", "research": "┄",
                      "announcement": "─", "document": "▒"}.get(self.style, "═")
-        top = f"╡ NEURALROT.EXE ╞{separator * 3}╡ {inline(art['name'])} ╞"
+        top = (f"╡ {inline(art['name'])} ╞" if self.chrome == "channel"
+               else f"╡ NEURALROT.EXE ╞{separator * 3}╡ {inline(art['name'])} ╞")
         put(0, 0, top + separator * max(0, rail - len(top)), bright)
         body_top = 1
         if height >= 6:
             put(1, gutter, inline(art["line"]), dim)
             body_top = 3
-        if height >= 22 and width >= len(LOGO[0]) + gutter + 1 and not self.observe and self.count < 2:
+        if self.chrome == "full" and height >= 22 and width >= len(LOGO[0]) + gutter + 1 and not self.observe and self.count < 2:
             for row, line in enumerate(LOGO, start=3):
                 put(row, gutter, line, bright if row < 7 else primary)
             put(9, gutter, self.startup, pale)
@@ -323,11 +364,11 @@ class Terminal:
             incoming = self.visible
             if noisy and incoming and incoming[-1].isalnum():
                 incoming = incoming[:-1] + "▒"
-            records.append((role, label, cue, incoming + glyph, self.count + 1, style, artwork))
+            records.append((role, label, cue, incoming + glyph, self.count + 1, style, artwork, self.phase))
         elif not records:
             rows.append(("Carrier acquisition …", dim))
         if available:
-            for index, (role, label, cue, text, number, style, artwork) in enumerate(records):
+            for index, (role, label, cue, text, number, style, artwork, phase) in enumerate(records):
                 if index:
                     rows.append(("", dim))
                 if cue:
@@ -335,13 +376,16 @@ class Terminal:
                 if artwork:
                     for line in artwork[-max(1, min(7, available // 2)):]:
                         rows.append(("  " + line, dim | curses.A_BOLD))
-                if title := heading(style, role, label, number):
+                title, text = transmission(style, role, label, number, text)
+                if title:
                     rows.append((title, bright if role == "explorer" else pale | curses.A_BOLD))
                 body_width = max(2, rail - gutter - 2)
                 live_entry = self.active and index == len(records) - 1
                 lines = wrap(text, body_width) if live_entry else committed_lines(text, body_width)
+                color = self.colors[phase["color"]] if "color" in phase else pale if role == "system" else primary
                 for line in lines:
-                    rows.append(("  " + line, pale if role == "system" else primary))
+                    shade = dim | curses.A_BOLD if line.startswith("ERR") and style == "shell" else color
+                    rows.append(("  " + line, shade))
             if self.detail:
                 rows.append(("", dim))
                 rows.append((self.detail, dim))
@@ -368,6 +412,52 @@ class Terminal:
                 status = f" TX {self.count:05d}  {status.strip()}"
         put(height - 1, 0, status, pale)
         self.window.refresh()
+
+    def draw_bare(self, put, height, width, pale, dim, blink):
+        bodies = [(entry[3], entry[7]) for entry in self.entries]
+        if self.active:
+            bodies.append((self.visible, self.phase))
+        bottom = height - int(bool(self.decoded))
+        rows = deque(maxlen=bottom)
+        for index, (text, phase) in enumerate(bodies):
+            strength = phase.get("strength", 2)
+            color = dim if strength == 1 else pale | (curses.A_BOLD if strength == 3 else 0)
+            if "color" in phase:
+                color = self.colors[phase["color"]]
+                if not self.observe and index == len(bodies) - 1 and blink % 7 == 0:
+                    text = text.replace("( o.o )", "( -.- )").replace("( =^.^=)", "( =-.-=)")
+            if rows:
+                rows.append(("", color))
+            lines = wrap(text, max(2, width - 3)) if self.performance == "morse" else text.splitlines()
+            rows.extend((line, color) for line in lines)
+        for y, (line, color) in enumerate(rows):
+            put(y, 1, line, color)
+        if self.decoded:
+            put(height - 1, 0, f"DECODE  {self.decoded}", dim)
+
+    def draw_spectrum(self, put, height, width, pale, dim):
+        frame = self.spectrum
+        if frame is None:
+            return
+        span = min(160, width - 1)
+        trace_height = max(1, min(7, (height - 3) // 3))
+        center, bandwidth = frame["center"], frame["span"]
+        status = "UNASSIGNED SWEEP" if frame["rare"] else "RX"
+        put(0, 0, f"{inline(frame['label'])}   {center:g} kHz   Δ {bandwidth:g} kHz   {status}", pale | curses.A_BOLD)
+        latest = columns(frame["waterfall"][-1], span)
+        for y in range(trace_height):
+            threshold = 1 + round(8 * (trace_height - 1 - y) / max(1, trace_height - 1))
+            put(y + 1, 0, "".join("▇" if value >= threshold else " " for value in latest), pale)
+        left, right = f"{center - bandwidth / 2:g}", f"{center + bandwidth / 2:g} kHz"
+        axis = left + "─" * max(1, span - len(left) - len(right)) + right
+        put(trace_height + 1, 0, axis, dim)
+        room = max(0, height - trace_height - 2)
+        for y, row in enumerate(reversed(frame["waterfall"][-room:])) if room else ():
+            index = 0
+            for value, run in groupby(columns(row, span)):
+                size = sum(1 for _ in run)
+                put(trace_height + 2 + y, index, LEVELS[value] * size, self.spectrum_colors[value])
+                index += size
 
 
 def with_terminal(settings, art, session, model, mode, callback, *,

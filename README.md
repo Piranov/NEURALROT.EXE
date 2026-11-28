@@ -4,6 +4,8 @@
 
 Start a session and watch two programs talk inside a fictional machine. They might discover an unread message on a dead BBS, argue about the layout of an empty school, or invent a government quota for silence. The conversation runs on your computer and saves itself as it goes.
 
+The [Psychotic Channel Pack](docs/channel-pack/README.md) adds ten more channels. Cats, Morse, equations, and the simulated radio waterfall can run as soon as you clone the repo. Those four start without an Ollama download.
+
 ## 1. Start your first session
 
 Open a terminal in Linux or WSL2. You’ll need Git, Python 3.11 or newer with curses, and [Ollama for Linux](https://ollama.com/download/linux) installed in that same environment.
@@ -31,11 +33,12 @@ Every example below starts with `./bin/neuralrot`. Run them from inside the `NEU
 | Exit on any key | `./bin/neuralrot --theme brainrot-maximum --screensaver` |
 | Pick a random world | `./bin/neuralrot --random-theme` |
 | List the theme names | `./bin/neuralrot --list-themes` |
+| Watch a simulated radio waterfall | `./bin/neuralrot --theme spectrum-eternal` |
 
 Press **F** during a normal live session or in Observation mode to shake up the scene. For example, the station might switch to a spare receiver and pick up a new signal. The ROT ENGINE can do this automatically when replies get repetitive. **Q**, **Esc**, and **Ctrl-C** quit the normal display.
 
 <details>
-<summary>All 11 worlds</summary>
+<summary>The original 11 worlds</summary>
 
 | Theme name | What’s on the wire |
 | --- | --- |
@@ -52,6 +55,8 @@ Press **F** during a normal live session or in Observation mode to shake up the 
 | `paranoia-net` | Private-board users argue over entirely invented conspiracies. |
 
 </details>
+
+Open the [channel pack guide](docs/channel-pack/README.md) for all ten new launch commands, screenshots, sample transmissions, and setup for automatic channel changes.
 
 ## 3. Speed up a live session
 

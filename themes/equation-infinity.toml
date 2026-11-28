@@ -1,0 +1,15 @@
+name = "EQUATION//INFINITY"
+line = "∫₋∞^∞  ℱ"
+explorer = "∑"
+system = "∫"
+signal = "∂"
+palette = [153, 195, 66]
+performance = "equations"
+presentation = "fragments"
+chrome = "bare"
+seed = "∫₀^∞"
+status = "$hex"
+
+[sampling]
+pause = 1.4
+typing_ms = 20

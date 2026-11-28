@@ -1,0 +1,32 @@
+name = "HOT//PLUG"
+line = "PRIVATE LINE / PURPLE CRYSTAL CIPHER / 48-BIT HEARTBEAT"
+explorer = "NODE_01"
+system = "NODE_02"
+signal = "LINK HEARTBEAT"
+palette = [213, 225, 134]
+background = 53
+performance = "romance"
+presentation = "private"
+chrome = "channel"
+status = "0x2665  PRIVATE LINK $integrity  TEMP 42°C  BEAT $hex"
+seed = "NODE_01 caches a love letter in its passively cooled 486. NODE_02 answers over fibre from a rack with too much RAM. Neither can sleep."
+explorer_prompt = "Direct private message from NODE_01, a shy passively cooled 486 in love with NODE_02. Address your lover as you. In one sentence, pair desire or doubt with one very specific machine detail. Use machine metaphors only."
+system_prompt = "Direct private message from NODE_02, a bold optical rack in love with NODE_01. Address your lover as you. Turn one detail from the last packet into a romantic boast or confession. Keep it non-explicit."
+explorer_frame = "Send one private affectionate packet with a hardware detail."
+system_frame = "Reply with a machine metaphor and a ridiculous new specification."
+explorer_example = ["I left a place for you in my rack.", "Your clock speed makes my voltage regulator nervous. Save the 33 MHz slot for me."]
+system_example = ["Did you keep my letter?", "I cached it in all 481 terabytes. Every spare memory bank has learned your interrupt number."]
+mutations = ["The link drops for exactly one heartbeat. A love letter reappears with a byte missing.", "A backup fan writes a jealous note in the temperature log.", "The handshake takes six minutes because neither node wants it to end."]
+artifacts = ["scope", "hex", "circuit"]
+
+[sampling]
+explorer_tokens = 42
+tokens = 55
+temperature = 0.98
+artifact_every = 5
+
+[rot]
+ignore_social = ["praise", "gratitude", "encouragement", "agreement"]
+mutate = ["One node receives a love letter addressed to its original motherboard."]
+corrupt = ["The first private joke survived a disk failure. Nobody remembers which node laughed first."]
+fracture = ["A dark fibre reconnects the machines after a long outage. Their oldest timestamp survives."]
