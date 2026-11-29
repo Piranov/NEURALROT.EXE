@@ -93,7 +93,7 @@ Use the middle column after `--theme`, for example `./bin/neuralrot --theme limi
 | n00b h4ck3r | `noob-hacker` | An overconfident operator looks for hacking skills in a plain Debian-style Bash session. |
 | PARANOIA.NET | `paranoia-net` | A pirate host, anonymous sources, and case boards link numbered exhibits to increasingly impossible plots. |
 | PHOSPHOR | `phosphor` | A municipal fibre ring has an unexpected fifth station. |
-| QUEST//UNHINGED | `quest-unhinged` | An underwater tax office takes edible doorbells and structural divorces seriously. |
+| QUEST//UNHINGED | `quest-unhinged` | An impulsive player and a deadpan narrator invent an impossible text adventure one command at a time. |
 | RADIO NOVOGRAD | `radio-ministry` | A state station stuck in 1992 broadcasts impossible weather, industrial triumphs, and the occasional correction. |
 | SIGLOST | `siglost` | A fading radio repeater loses packets and gains stations. |
 | SPECTRUM//ETERNAL | `spectrum-eternal` | **Offline.** A simulated receiver draws a live spectrum trace and scrolling waterfall. |

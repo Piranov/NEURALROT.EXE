@@ -42,6 +42,12 @@ Run `./bin/neuralrot --theme dungeon-1983` after installing Ollama and downloadi
 
 The game resolves every command before writing its response. The model sees the player's discoveries and can choose an atmospheric line already written for the room. Press **F** in a live run to have the player reconsider its surroundings. The game can do this on its own when the player starts repeating actions. [Live transcript excerpt](transcripts/dungeon-1983.txt)
 
+## QUEST//UNHINGED
+
+Run `./bin/neuralrot --theme quest-unhinged` to watch two sides of a local model improvise a text adventure. The player tries short uppercase commands. The narrator decides what changes and invents whatever lies ahead. A place, possession or law of physics can carry over through the recent transcript.
+
+Press **F** in a live session to offer fresh inspiration. The adventure also does this when it detects repeated commands, objects or scenery. Commands are fictional text throughout. Parser-era tapes still replay, and resuming one starts a new adventure. Pick an installed alternative with `--model`. [Live transcript excerpt](transcripts/quest-unhinged.txt)
+
 ## HOT//PLUG
 
 Run `./bin/neuralrot --theme hot-plug` after installing Ollama and downloading the model. Each session draws two machines from 18 real computer models and configurations. Their names appear above each message. An Elektronika BK-0010 might find itself talking to a Ryzen workstation. Both models of computer, including their storage, sound, cooling, and operating systems, go into the local model's context.

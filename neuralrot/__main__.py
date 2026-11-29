@@ -21,6 +21,7 @@ from .irc_live import irc_live
 from .novograd import load_station, novograd_live
 from .paranoia import INTENSITIES, load_network, paranoia_live
 from .performances import procedural_live, reveal_morse
+from .quest import quest_live
 from .romance import PRESETS, load_line
 from .romance_live import romance_live
 from .settings import CONFIG, ROOT, STATE, WINDOWS, load_settings, load_theme, theme_paths
@@ -139,6 +140,8 @@ def run_session(theme, settings, archive, session, retained, args):
             print(f"NEURALROT.EXE {inline(theme.name)} / {session}{details}", file=sys.stderr, flush=True)
         if theme.performance == "spectrum":
             return spectrum_live(theme, settings, archive, view, session, args.turns, last, deadline)
+        if theme.performance == "dream-adventure":
+            return quest_live(theme, settings, backend, archive, view, session, args.turns, retained, deadline)
         if theme.performance == "lost-adventure":
             return dungeon_live(theme, settings, backend, archive, view, session, args.turns, retained, deadline)
         if theme.performance == "linux-shell":
@@ -272,7 +275,9 @@ def main():
                          "linux-shell": "linux_shell"}.get(theme.performance)
             if theme.presentation == "office-ledger":
                 scene_key = "office"
-            if retained and scene_key and not retained[-1].get(scene_key):
+            legacy_quest = (retained and theme.performance == "dream-adventure"
+                            and retained[-1]["theme"].get("performance") != "dream-adventure")
+            if legacy_quest or (retained and scene_key and not retained[-1].get(scene_key)):
                 if args.debug:
                     print(f"{theme.name}: starting a new session from the legacy recording", file=sys.stderr)
                 session, retained = new_id(), []

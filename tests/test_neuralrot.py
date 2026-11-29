@@ -420,6 +420,57 @@ class IntegrationTests(unittest.TestCase):
         self.assertTrue(replay.stdout.endswith(run.stdout))
         self.assertEqual(len(self.server.payloads), calls)
 
+    def test_quest_passes_impossible_actions_and_only_accepted_prose(self):
+        self.server.responses.extend([
+            (["You stand inside a lake's shadow. To the left"], {"done_reason": "length"}),
+            (["> Eat the concept of north."], {"done_reason": "stop", "eval_count": 64}),
+            (["North melts into a key.", " You open the key and wake inside a frozen bell. And then you"],
+             {"done_reason": "length"}),
+            ["EAT THE CONCEPT OF NORTH"],
+            ["WEAR THE BELL AS YESTERDAY"],
+            ["The bell puts you on, sleeves first."],
+        ])
+        live = self.cli("--theme", "quest-unhinged", "--headless", "--turns", "4")
+        self.assertIn("> EAT THE CONCEPT OF NORTH", live.stdout)
+        self.assertIn("> WEAR THE BELL AS YESTERDAY", live.stdout)
+        self.assertIn("North melts into a key.", live.stdout)
+        for fragment in ("To the left", "And then you", "Opening scene", "ROT", "carrier"):
+            self.assertNotIn(fragment, live.stdout)
+        archive = Archive(self.directory, load_settings())
+        session = archive.summaries()[0]
+        records = list(archive.records(session))
+        self.assertEqual([r["role"] for r in records], ["system", "explorer", "system", "explorer"])
+        self.assertTrue(all(not r.get("artifact") and not r["cue"] and "world" not in r for r in records))
+        self.assertEqual(records[3]["diagnostics"], {"echo detected": 1, "model action": 1,
+                                                      "regeneration attempts": 1})
+        self.assertEqual(self.server.payloads[2]["messages"][-1]["content"], "EAT THE CONCEPT OF NORTH")
+        resumed = self.cli("--resume", session, "--headless", "--turns", "1")
+        self.assertEqual(self.server.payloads[-1]["messages"][-1]["content"], "WEAR THE BELL AS YESTERDAY")
+        self.assertIn("sleeves first", resumed.stdout)
+        calls = len(self.server.payloads)
+        replay = self.cli("--replay", session, "--headless", "--speed", "100")
+        self.assertEqual(replay.stdout, live.stdout + resumed.stdout)
+        self.assertEqual(len(self.server.payloads), calls)
+
+    def test_quest_legacy_tapes_replay_and_resume_starts_an_improvisation(self):
+        from neuralrot.performances import local_record
+
+        theme = replace(load_theme("quest-unhinged"), performance="adventure")
+        session = new_id()
+        archive = Archive(self.directory, load_settings())
+        record = local_record(theme, session, 1, "The old gate opens.", 0, 0)
+        with archive.writer():
+            archive.append(record)
+        replay = self.cli("--replay", session, "--headless", "--speed", "100")
+        self.assertIn("The old gate opens.", replay.stdout)
+        self.assertEqual(len(self.server.payloads), 0)
+        self.server.responses.append(["You come to inside a wedding ring."])
+        live = self.cli("--resume", session, "--headless", "--turns", "1")
+        self.assertIn("You come to inside a wedding ring.", live.stdout)
+        self.assertEqual(len(archive.summaries()), 2)
+        self.assertEqual(list(archive.records(session)), [record])
+        self.assertNotIn("old gate", str(self.server.payloads))
+
     def test_resume_ended_dungeon_loads_next_tape(self):
         session, _ = self.dungeon_checkpoint("N", "W", "JUMP INTO SPILLWAY")
         run = self.cli("--resume", session, "--headless", "--turns", "1")

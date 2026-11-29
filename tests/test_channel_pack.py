@@ -16,6 +16,7 @@ from pathlib import Path
 
 from neuralrot.display import cell_width, clip
 from neuralrot.performances import cat_frame, encode_morse, equation_frame, morse_marks
+from neuralrot.quest import Quest, fixation, quest_reply
 from neuralrot.rot import assess
 from neuralrot.settings import ROOT, load_settings, load_theme, theme_paths
 from neuralrot.spectrum import BINS, ROWS, Spectrum, columns
@@ -29,12 +30,12 @@ PACK = OFFLINE + ("dungeon-1983", "quest-unhinged", "management-hell", "hot-plug
 
 class WorldTests(unittest.TestCase):
     def test_dungeon_persists_the_gate_puzzle_between_turns(self):
-        world = Adventure(False)
+        world = Adventure()
         for action in ("GO NORTH", "GO NORTH", "TAKE LANTERN", "GO EAST", "TALK FERRYMAN", "TAKE BRASS KEY"):
             world.action(action)
         self.assertEqual(world.room, "cistern")
         self.assertEqual(world.inventory, ["lantern", "brass key"])
-        restored = Adventure(False)
+        restored = Adventure()
         restored.restore(json.loads(json.dumps(world.snapshot())))
         restored.action("GO WEST")
         restored.action("UNLOCK DOOR")
@@ -47,16 +48,33 @@ class WorldTests(unittest.TestCase):
             restored.action("WAIT")
         self.assertEqual(restored.chapter, 3)
 
-    def test_absurd_actions_have_consequences(self):
-        world = Adventure(True)
-        world.action("EAT THE DOORBELL")
-        self.assertIn("rings", world.result)
-        world.action("DIVORCE THE CEILING")
-        self.assertIn("Structural Relationships", world.result)
-        world.action("GO NORTH")
-        world.action("GO EAST")
-        world.action("PUT THE MAYOR IN MY INVENTORY")
-        self.assertIn("mayor", world.inventory)
+    def test_quest_detects_fixation_and_keeps_only_recent_continuity_on_retune(self):
+        theme = load_theme("quest-unhinged")
+        settings = load_settings(theme_defaults=theme.sampling, format="completion", history_pairs=16)
+        quest = Quest(theme, settings, "seed", [])
+        for turn in range(20):
+            quest.accept({"role": "explorer", "text": f"FOLD THE TIDE {turn}"})
+            quest.accept({"role": "system", "text": f"You find a second tide under plank {turn}."})
+        self.assertEqual(len(quest.records), 8)
+        self.assertEqual(fixation(quest.records), "repeated target")
+        scenes = ["The chalk falls out of orbit.", "Every stair faces the chalk in orbit.",
+                  "You watch the moon turn yellow.", "An orbit of chalk stains the sky."]
+        self.assertEqual(fixation([{"role": "system", "text": line} for line in scenes]), "scene fixation")
+        old = quest.messages("explorer", 41, 0, "")
+        fresh = quest.messages("explorer", 41, 0, "repeated target")
+        self.assertGreater(len(old), len(fresh))
+        self.assertIn("Optional inspiration:", fresh[0]["content"])
+        self.assertEqual(fresh[-1], old[-1])
+        self.assertNotIn("plank 18", str(fresh))
+        quest.accept({"role": "explorer", "text": "SIT INSIDE YELLOW", "reset_history": True})
+        self.assertEqual(len(quest.records), 3)
+        self.assertEqual(quest_reply("> Eat the concept of north.", "explorer", False, [], ""),
+                         ("EAT THE CONCEPT OF NORTH", ""))
+        self.assertTrue(quest_reply("EAT THE CONCEPT OF NORTH", "explorer", False,
+                                    ["EAT THE CONCEPT OF NORTH"], "")[1])
+        self.assertTrue(quest_reply("EAT THE CONCEPT OF", "explorer", True, [], "")[1])
+        self.assertEqual(quest_reply('COMMAND 7 - "SWALLOW THE CORRIDOR." Then you are',
+                                     "explorer", True, [], ""), ("SWALLOW THE CORRIDOR", ""))
 
     def test_toy_system_does_not_read_real_paths(self):
         world = ToyShell()

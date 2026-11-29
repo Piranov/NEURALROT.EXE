@@ -29,7 +29,8 @@ MODELS = ROOT / ".runtime/models"
 SLUG = re.compile(r"[a-z0-9][a-z0-9-]{0,31}")
 MODEL_ID = re.compile(r"[a-zA-Z0-9][a-zA-Z0-9_./:-]{0,127}")
 PERFORMANCES = {
-    "dialogue": "required", "adventure": "required", "lost-adventure": "required", "ledger": "required", "romance": "required",
+    "dialogue": "required", "adventure": "required", "dream-adventure": "required", "lost-adventure": "required",
+    "ledger": "required", "romance": "required",
     "romance-link": "required", "irc": "required", "irc-channel": "required", "shell": "required", "linux-shell": "required", "cats": "optional", "morse": "optional",
     "equations": "none", "spectrum": "none", "novograd": "required", "paranoia": "required",
 }

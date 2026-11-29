@@ -292,7 +292,8 @@ def generation(backend, messages, role, labels, rejected, seal, instructions, *,
     return inbox, stopped, worker
 
 
-def read_segment(backend, view, messages, labels, rejected, *, token_limit=None, role="system", finish_sentences=True):
+def read_segment(backend, view, messages, labels, rejected, *, token_limit=None, role="system",
+                 finish_sentences=True, preview=None):
     """Wait for an accepted segment while keeping the terminal responsive."""
     backend.start()
     inbox, stopped, worker = generation(
@@ -308,6 +309,8 @@ def read_segment(backend, view, messages, labels, rejected, *, token_limit=None,
                 continue
             if event != "text":
                 break
+            if preview is not None:
+                preview(value)
     finally:
         stopped.set()
     worker.join()

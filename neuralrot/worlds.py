@@ -24,18 +24,6 @@ DUNGEON = {
     "vault": Room("Vault of Rain", {"south": "passage", "west": "landing"}, ("sundial",),
                    "The sundial casts a shadow toward a world with no sunrise."),
 }
-QUEST = {
-    "gate": Room("Underwater Tax Office", {"north": "passage"}, ("doorbell",),
-                 "The ceiling is waiting for its divorce papers."),
-    "passage": Room("Supermarket Inside a Dead Satellite", {"south": "gate", "east": "cistern", "north": "vault"},
-                    ("coupon for a moon",), "The exit scanner is legally a medieval drawbridge."),
-    "cistern": Room("International Airport, Stall 4", {"west": "passage", "north": "landing"}, ("mayor",),
-                    "The mayor weighs 3.2 kilograms and demands a window seat."),
-    "landing": Room("Flat-Pack Showroom at the End of Time", {"south": "cistern", "east": "vault"},
-                     ("small ceiling",), "The photocopiers have unionized against the assembly instructions."),
-    "vault": Room("Insurance Dungeon", {"south": "passage", "west": "landing"}, ("policy from tomorrow",),
-                   "A flood has been classified as a clerical embellishment."),
-}
 DIRECTIONS = {"n": "north", "e": "east", "s": "south", "w": "west"}
 
 
@@ -50,7 +38,6 @@ def integer(state, name, default, maximum=10**9):
 
 @dataclass
 class Adventure:
-    absurd: bool
     room: str = "gate"
     inventory: list = field(default_factory=list)
     visited: list = field(default_factory=lambda: ["gate"])
@@ -64,7 +51,7 @@ class Adventure:
 
     @property
     def map(self):
-        return QUEST if self.absurd else DUNGEON
+        return DUNGEON
 
     def restore(self, state):
         room = state.get("room")
@@ -82,12 +69,6 @@ class Adventure:
                                                       "unlocked", "chapter", "steps", "stalled", "result")}
 
     def next_action(self):
-        if self.absurd:
-            if self.room == "gate" and "doorbell" not in self.taken:
-                return "EAT THE DOORBELL"
-            if self.room == "cistern" and "mayor" not in self.taken:
-                return "PUT THE MAYOR IN MY INVENTORY"
-            return "GO " + next(iter(self.map[self.room].exits)).upper()
         return {
             "gate": "GO NORTH",
             "passage": ("TAKE LANTERN" if "lantern" not in self.inventory else
@@ -108,7 +89,7 @@ class Adventure:
         known = ", ".join(self.map[key].name for key in self.visited[-4:] if key in self.map)
         event = self.events[-1] if self.events else "none"
         recent = f" Result to respect: {self.result}" if role == "system" else ""
-        if role == "explorer" and not self.absurd:
+        if role == "explorer":
             recent = f" A useful next command is {self.next_action()}."
         return (f"Chapter {self.chapter}, {room.name}. {room.detail} Exits: {ways}. Present: {objects}. "
                 f"Pack: {', '.join(self.inventory) or 'empty'}. Seen: {known}. Last event: {event}.{recent}")
@@ -120,7 +101,7 @@ class Adventure:
             return f"{self.result}\n\n{text}" if self.result else text
         command = inline(text.splitlines()[0]).lstrip("> ").rstrip(".")[:120].upper()
         if cue:
-            if "lighthouse" in cue.lower() and not self.absurd:
+            if "lighthouse" in cue.lower():
                 self.unlocked = True
             self.events = (self.events + [cue[:120]])[-8:]
         self.action(command)
@@ -129,14 +110,14 @@ class Adventure:
     def action(self, command):
         self.steps += 1
         key = re.sub(r",\s*(?:sir|please)[!.]*$", "", command.lower()).rstrip("!.")
-        before = self.room, len(self.visited), tuple(self.inventory), self.unlocked
+        before = len(self.visited), tuple(self.inventory), self.unlocked
         room = self.map[self.room]
         direction = key.removeprefix("go ")
         direction = DIRECTIONS.get(direction, direction)
         verb, _, obj = key.partition(" ")
         if direction in room.exits:
             dest = room.exits[direction]
-            if dest == "vault" and not (self.unlocked or self.absurd):
+            if dest == "vault" and not self.unlocked:
                 self.result = "The vault is locked. A brass key could fit the latch."
             else:
                 self.room = dest
@@ -147,22 +128,16 @@ class Adventure:
                 self.result = f"{arrival.name}\n{arrival.detail}{present}"
         elif direction in DIRECTIONS.values():
             self.result = f"The tunnel ends. Exits are {', '.join(room.exits)}."
-        elif (verb == "eat" and obj.removeprefix("the ") == "doorbell" and self.absurd
-              and "doorbell" in room.items and "doorbell" not in self.taken):
-            self.taken.append("doorbell")
-            self.result = "The doorbell rings inside your ribs. The building answers from the basement."
-        elif (verb in ("take", "get") or key == "put the mayor in my inventory") and (
-            (item := ("mayor" if key.startswith("put ") else obj.removeprefix("the "))) in room.items
-            and item not in self.taken
-        ):
+        elif (verb in ("take", "get") and (item := obj.removeprefix("the ")) in room.items
+              and item not in self.taken):
             self.inventory.append(item)
             self.taken.append(item)
             self.result = f"Taken: {item}."
-            if item in ("sundial", "policy from tomorrow"):
+            if item == "sundial":
                 self.new_chapter(f"The {item} opens the door to the next expedition.")
                 return
         elif verb in ("open", "unlock", "use") and ("door" in obj or "key" in obj or "vault" in obj):
-            if "brass key" in self.inventory or self.absurd:
+            if "brass key" in self.inventory:
                 self.unlocked = True
                 self.result = "The latch turns. The vault is open."
             else:
@@ -176,36 +151,20 @@ class Adventure:
         elif key == "map":
             self.result = ("[GATE]──[PASSAGE]──[VAULT]\n             │        │\n"
                            "         [CISTERN]──[LANDING]")
-        elif not self.absurd and ("jump into" in key or key.startswith("swim ")) and self.room == "cistern":
+        elif ("jump into" in key or key.startswith("swim ")) and self.room == "cistern":
             self.new_chapter("The cistern swallows the light. Another expedition approaches the gate.")
             return
-        elif self.absurd:
-            effect = ("The form has been forwarded to the Department of Structural Relationships."
-                      if "divorce" in key else
-                      f"The clerk files {command[:58] or 'THE SILENCE'} as a minor atmospheric event.")
-            self.result = effect
-            self.events = (self.events + [effect])[-8:]
-            self.stalled = 0
         else:
             self.result = f"That has no effect here. Exits: {', '.join(room.exits)}."
-        if self.absurd and self.steps % 4 == 0 and self.room == before[0]:
-            destination = next(iter(room.exits.values()))
-            self.room = destination
-            self.visited = list(dict.fromkeys([*self.visited, destination]))
-            effect = f"The floor is reassigned. It now delivers you to {self.map[destination].name}."
-            self.result += "\n" + effect
-            self.events = (self.events + [effect[:120]])[-8:]
-        elif not self.absurd:
-            progress = (len(self.visited), tuple(self.inventory), self.unlocked)
-            self.stalled = self.stalled + 1 if before[1:] == progress else 0
-            if self.stalled >= 5 and self.room == "passage" and "brass key" not in self.inventory:
-                self.room, self.stalled = "cistern", 0
-                self.visited = list(dict.fromkeys([*self.visited, self.room]))
-                self.result = "A sluice opens under the passage and washes you into the Blind Cistern."
-                self.events = (self.events + [self.result])[-8:]
-        if self.steps >= (12 if self.absurd else 20):
-            self.new_chapter("A claims adjuster folds the map into a canoe." if self.absurd else
-                             "The flood cuts off the road. The expedition retreats through a second gate.")
+        progress = (len(self.visited), tuple(self.inventory), self.unlocked)
+        self.stalled = self.stalled + 1 if before == progress else 0
+        if self.stalled >= 5 and self.room == "passage" and "brass key" not in self.inventory:
+            self.room, self.stalled = "cistern", 0
+            self.visited = list(dict.fromkeys([*self.visited, self.room]))
+            self.result = "A sluice opens under the passage and washes you into the Blind Cistern."
+            self.events = (self.events + [self.result])[-8:]
+        if self.steps >= 20:
+            self.new_chapter("The flood cuts off the road. The expedition retreats through a second gate.")
 
     def new_chapter(self, text):
         self.chapter += 1
@@ -383,6 +342,6 @@ class Romance:
 
 def make_world(theme):
     if theme.performance == "adventure":
-        return Adventure(theme.id == "quest-unhinged")
+        return Adventure()
     factory = {"ledger": Ledger, "shell": ToyShell, "irc": Irc, "romance": Romance}.get(theme.performance)
     return factory() if factory else None

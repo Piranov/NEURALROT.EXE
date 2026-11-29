@@ -1,31 +1,33 @@
 name = "QUEST//UNHINGED"
-line = "DEPARTMENT OF STRUCTURAL RELATIONSHIPS / SAVE SLOT -7"
-explorer = "CLAIMANT"
-system = "CLERK"
-signal = "CLERICAL INCIDENT"
+line = "THE MAP IS A LIE"
+explorer = "PLAYER"
+system = "NARRATOR"
+signal = "DREAM"
 palette = [205, 228, 51]
-performance = "adventure"
+performance = "dream-adventure"
 presentation = "adventure"
 finish_sentences = ["system"]
 chrome = "channel"
-status = "CLAIM $hex  REALITY $reality  INVENTORY FORMAT INVALID"
-seed = "Underwater Tax Office. The doorbell is edible. The ceiling has retained a solicitor. An exit leads north to a dead satellite."
-explorer_prompt = "You make absurd decisions inside an irrational text adventure. Type one short action, such as EAT THE DOORBELL, DIVORCE THE CEILING, or GO NORTH. Explore, file impossible paperwork, and take unusual objects. Speak in uppercase commands."
-system_prompt = "You administer a broken adventure with absolute seriousness. Accept the attempted action and describe a ludicrous consequence in the current room. Respect listed inventory, exits and the supplied result. Use measurements and official notices. Never refuse a bizarre action."
-explorer_frame = "Type a short action that would make a clerk request a second form."
-system_frame = "Report a concrete consequence in one or two bureaucratic sentences."
-mutations = ["The insurance company classifies water as a relative.", "A photocopier announces a boarding delay for your legal personality.", "All exits receive backwards names."
+status = "TURN $count  •  UPTIME $clock"
+seed = "Begin inside an impossible place."
+explorer_prompt = "You're the impulsive player in a surreal adventure. Pick one detail and use it in a way it was never meant to be used. Ideas are as tangible as objects. Write only one short uppercase command."
+system_prompt = "Narrate an impossible adventure. Make the player's action happen and give it a strange, tangible consequence. Show what you can touch, change or follow. Write two or three matter-of-fact sentences in second person."
+mutations = [
+    "a pocket of winter", "a loaned voice", "a flooded planetarium",
+    "a traffic jam of shadows", "a cracked egg", "a runaway scale model",
+    "a shoebox full of tides", "a badly folded horizon", "a bell that casts teeth",
+    "a cold birthday", "a feral reflection", "an unfinished nursery rhyme",
+    "a long-dead picture tube", "an unfamiliar color", "a forest under glass",
+    "a blank spot in the food chain"
 ]
-artifacts = ["creature", "barcode", "map"]
 
 [sampling]
-explorer_tokens = 32
-tokens = 90
-temperature = 1.12
-artifact_every = 4
-
-[rot]
-switch = ["announcement", "document"]
-mutate = ["A stapler is now the building manager. All available furniture can file divorce papers."]
-corrupt = ["The claims office recorded you as the only exit from the supermarket."]
-fracture = ["A claims adjuster resets the town to the previous fiscal minute. An airport is detected in stall four."]
+explorer_tokens = 64
+tokens = 100
+temperature = 1.08
+top_p = 0.94
+top_k = 58
+repeat_penalty = 1.13
+history_pairs = 2
+history_chars = 1400
+glitch_chance = 0.0
