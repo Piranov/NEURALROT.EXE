@@ -5,25 +5,82 @@ import time
 from collections import Counter, deque
 from difflib import SequenceMatcher
 
-from .backend import ModelMissing
+from .backend import BackendError, ModelMissing
 from .engine import read_segment
 from .rot import STOP, normalize
 from .settings import WINDOWS
 from .text import clean
 
-SHAPES = (
-    "Use large gaps and very few marks.",
+FORM_SHAPES = (
     "Make it tall and narrow.",
     "Make it wide and only a few lines high.",
     "Let the lettering itself make the shape.",
-    "Use an uneven silhouette with an open edge.",
     "Use a dense arrangement of letters and marks.",
     "Mix alphabets or invent a few glyphs.",
 )
+SHAPES = (*FORM_SHAPES, "Use large gaps and very few marks.", "Use an uneven silhouette with an open edge.")
 SEED_GLYPHS = (r"/\_.:+-=|'~", "╱╲░▒╳·°", "[](){}<>#%@")
 FRAGMENT = re.compile(r"\S+(?: +\S+){0,2}")
 LETTERS = re.compile(r"[^\W_]+(?: +[^\W_]+)*")
 STROKES = re.compile(r"([^\w\s])\1+")
+CODE_LINE = re.compile(
+    r"^(?:"
+    r"(?:print|printf|puts|console\.log|System\.out\.print(?:ln)?|std::print(?:ln)?)\s*\(.+"
+    r"|from [\w.]+ import (?:[\w*]|\()|import (?:[\w.]+(?:\s*(?:,| as | from |;)|$)|['\"])"
+    r"|(?:async )?def \w+\(.*\)(?: *-> *[^:]+)?:|(?:async )?function \w*\s*\(.*\)\s*\{"
+    r"|#\s*include\s*[<\"]|(?:int|void|func) \w+\s*\(.*\)\s*\{"
+    r"|(?:return|yield) (?:[\w.]+\(|['\"])|(?:for|while) .+(?: in .+:|\)\s*\{)"
+    r"|</?(?:svg|canvas|html|script|figure)\b[^>]*>"
+    r"|<(?:text|line|rect|path|circle|polygon|img)\s+\w+=['\"]"
+    r")"
+)
+CODE_ASSIGN = re.compile(
+    r"^(?:(?:const|let|var|char\s*\*)\s+)?[A-Za-z_]\w*\s*(?:\+?=|:=)\s*"
+    r"(?:[bfruBRFU]{0,2}['\"`]|\[\s*(?:['\"]|$)|[\w.]+\s*\(|\w+\s*\+\s*['\"])"
+)
+CODE_SUPPORT = re.compile(
+    r"^(?:['\"][^\n]*['\"]\s*(?:[+,;]|[)\]]+;?)?|[{}\[\]();]+|//.*|/\*.*|\*/"
+    r"|using namespace [\w:]+;|(?:const )?(?:int|float|double|char|bool) \w+(?:\[[^\]]+\])?(?:\s*=\s*[^;]+)?;)$"
+)
+CODE_CONCAT = re.compile(r"""['"]\s*\+\s*['"]|=\s*\w+\s*\+\s*['"]""")
+TRIPLE_QUOTE = re.compile(r"""'{3}|"{3}""")
+CAT_EARS = re.compile(r"(?:[/╱][/\\╲]?[ _.-]{0,8}[/╱][\\╲]|[∧^][ _.-]{1,8}[∧^])")
+CAT_EYES = re.compile(r"[({|/╱]\s*[oO0@*xX.°•●◉^=ø]\s*[._wωv^△ᴗ'O-]?\s*[oO0@*xX.°•●◉^=ø]\s*[)}|\\╲]")
+CAT_INLINE = re.compile(r"=\s*\^\s*[oO0.°•_wωv-]{1,3}\s*\^\s*=")
+CAT_COOLDOWN = 4
+SOURCE_RETRY_LIMIT = 6
+ART_RETRY_LIMIT = 12
+
+
+def source_lines(text):
+    """Count rows that make up recognizable source, including a string literal's body."""
+    strong = assignments = support = 0
+    quote = ""
+    for row in text.splitlines():
+        row = row.strip()
+        if quote:
+            strong += bool(row)
+            if quote in row:
+                quote = ""
+        elif (statement := CODE_LINE.match(row)) or (assignment := CODE_ASSIGN.match(row)):
+            quotes = TRIPLE_QUOTE.findall(row)
+            if len(quotes) % 2:
+                quote = quotes[-1]
+            if statement or quote or (assignment and CODE_CONCAT.search(row)):
+                strong += 1
+            else:
+                assignments += 1
+        elif (strong or assignments) and CODE_SUPPORT.match(row):
+            support += 1
+    if not strong and assignments < 2:
+        return 0
+    return strong + assignments + support
+
+
+def cat_motif(text):
+    rows = [line for line in text.splitlines() if line.strip()]
+    return any(CAT_EARS.search(row) and any(CAT_EYES.search(face) for face in rows[i + 1:i + 3])
+               for i, row in enumerate(rows)) or bool(CAT_INLINE.search(text))
 
 
 def fragment(text, rng):
@@ -39,7 +96,7 @@ def opening(text):
     return "\n".join(rows) if any(row.strip() for row in rows) else text[:120]
 
 
-def request(theme, recent, rng, *, raw=False, fresh=False, chain=0):
+def request(theme, recent, rng, *, raw=False, fresh=False, chain=0, steer=False):
     mode = "spontaneous"
     seeds = []
     if recent and not fresh and chain < 2:
@@ -54,7 +111,7 @@ def request(theme, recent, rng, *, raw=False, fresh=False, chain=0):
                 mode, seeds = "collision", [fragment(rng.choice(others), rng), fragment(recent[-1], rng)]
     if raw:
         if not seeds and (fresh or rng.random() < 0.8):
-            glyphs = rng.choice(SEED_GLYPHS)
+            glyphs = SEED_GLYPHS[1] if steer else rng.choice(SEED_GLYPHS)
             seeds = [" " * rng.randrange(5) + "".join(rng.choices(glyphs, k=rng.randint(3, 8)))]
         return mode, "ASCII art\n\n" + "\n".join(seeds)
 
@@ -66,7 +123,7 @@ def request(theme, recent, rng, *, raw=False, fresh=False, chain=0):
     elif mode == "collision":
         prompt += " Cross these disconnected scraps:\n" + "\n".join(seeds)
     elif fresh or rng.random() < 0.55:
-        prompt += " " + rng.choice(SHAPES)
+        prompt += " " + rng.choice(FORM_SHAPES if steer else SHAPES)
     return mode, prompt
 
 
@@ -105,6 +162,9 @@ def artpack_live(theme, settings, backend, archive, view, session, turns, retain
     start = time.monotonic() - (retained[-1]["elapsed"] if retained else 0)
     end = turn + turns if turns else float("inf")
     recent = deque(maxlen=settings.rot_window)
+    cats = deque(maxlen=4)
+    cooldown = 0
+    retry_cat = False
     chain = 0
     for record in retained:
         if record["theme"].get("performance") != "artpack":
@@ -114,7 +174,11 @@ def artpack_live(theme, settings, backend, archive, view, session, turns, retain
         text = clean(record["text"])
         if text.strip():
             recent.append(text)
-        mode = (record.get("diagnostics") or {}).get("generation mode")
+            cats.append(cat_motif(text))
+        counts = record.get("diagnostics") or {}
+        remaining = counts.get("cat motif cooldown remaining")
+        cooldown = remaining - 1 if type(remaining) is int and 1 < remaining <= CAT_COOLDOWN else 0
+        mode = counts.get("generation mode")
         chain = chain + 1 if mode in ("mutation", "continuation", "collision") else 0
     rng = random.Random()
     diagnostics = Counter()
@@ -126,11 +190,17 @@ def artpack_live(theme, settings, backend, archive, view, session, turns, retain
     while turn < end and time.monotonic() < deadline:
         if view.take_fracture():
             reset = "manual reset"
+        if settings.rot_enabled and not cooldown and cats and cats[-1] and sum(cats) >= 2:
+            cooldown, retry_cat = CAT_COOLDOWN, True
+            cats.clear()
+            reset = "repeated cat motif"
         elif recent and settings.rot_enabled and not reset:
             reset = repetition(recent, settings.rot_sensitivity)
         if reset:
             recent.clear()
-        mode, prompt = request(theme, recent, rng, raw=raw, fresh=bool(reset or rejected), chain=chain)
+        steer = bool(cooldown or diagnostics["source code"])
+        mode, prompt = request(theme, recent, rng, raw=raw, fresh=bool(reset or rejected or cooldown),
+                               chain=chain, steer=steer)
         messages = [{"role": "user", "content": prompt if not raw else theme.system_prompt}]
         began = time.monotonic()
         event, value = read_segment(backend, view, messages, (), rejected,
@@ -142,6 +212,15 @@ def artpack_live(theme, settings, backend, archive, view, session, turns, retain
             remedy = (f"run {launcher} --pull --model {settings.model}" if not settings.endpoint or WINDOWS
                       else "install the model on the configured loopback backend")
             raise ModelMissing(f"{value}; {remedy}")
+        cat = False
+        if event in ("done", "trimmed"):
+            if source_lines(value) * 2 > sum(bool(line.strip()) for line in value.splitlines()):
+                event, value = "rejected", "source code"
+            else:
+                cat = cat_motif(value)
+                if cat and cooldown and retry_cat:
+                    retry_cat = False
+                    event, value = "rejected", "cat motif cooldown"
         if event in ("rejected", "error"):
             if event == "error":
                 failures += 1
@@ -154,6 +233,10 @@ def artpack_live(theme, settings, backend, archive, view, session, turns, retain
                 rejected += 1
                 delay = min(12, 0.4 * rejected)
                 diagnostics[value] += 1
+                if diagnostics["source code"] >= SOURCE_RETRY_LIMIT:
+                    raise BackendError(f"{settings.model} repeatedly returned source code. Try another model or prompt format.")
+                if rejected >= ART_RETRY_LIMIT:
+                    raise BackendError(f"{settings.model} did not finish an artwork after {rejected} attempts ({value}).")
             view.cancel("ARTWORK RETRY", value)
             view.wait(max(0, min(max(idle, delay), deadline - ended)))
             continue
@@ -174,12 +257,16 @@ def artpack_live(theme, settings, backend, archive, view, session, turns, retain
         }
         if reset:
             record["diagnostics"]["context reset"] = reset
+        if cooldown:
+            record["diagnostics"]["cat motif cooldown remaining"] = cooldown
         archive.append(record)
         view.begin("system", theme.system, "", record)
         view.target(value)
         view.drain()
         view.commit(record)
         recent.append(value)
+        cats.append(cat)
+        cooldown = max(0, cooldown - 1)
         chain = chain + 1 if mode != "spontaneous" else 0
         reset = ""
         failures = rejected = 0

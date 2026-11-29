@@ -10,7 +10,7 @@ presentation = "artpack"
 chrome = "bare"
 status = ""
 seed = ""
-system_prompt = "Draw a tiny ASCII art meme with absurd words inside the picture. Reply with one code block."
+system_prompt = "Draw a tiny piece of ASCII or Unicode art with absurd lettering. Return the finished drawing as plain text."
 
 [sampling]
 temperature = 0.94

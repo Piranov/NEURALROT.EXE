@@ -28,6 +28,36 @@ CLI = ROOT / "bin/neuralrot"
 
 
 class CoreTests(unittest.TestCase):
+    def test_artpack_recognizes_source_and_the_stock_cat_face(self):
+        from neuralrot.artpack import cat_motif, source_lines
+
+        for source in (
+            'print("  ╱╲")',
+            'image = "___" + "▒▒"',
+            'from pathlib import Path\ndef draw():\n    print("▒")',
+            'art = r"""\n   ╱╲\n  ╱霧╲\n  ░░░░\n"""',
+            'const image = ["+", "-"];\nconsole.log(image.join(""));',
+            'print("  -- " +\n      "  >霧<" +\n      "  ▒▒")',
+            '<figure>\n  <img src="artifact.svg">\n</figure>',
+        ):
+            with self.subTest(source=source):
+                self.assertEqual(source_lines(source), len(source.splitlines()))
+        for artifact in (
+            'x = 2 + ∞\nERROR: waveform ate its own ∑',
+            '[IF ▒ THEN MOON]\n「霧」\n  ╱╲ ',
+            'banner = "YOU ARE STILL FOG"\n▒▒░░',
+            '\\╳//\n  (;;)',
+        ):
+            with self.subTest(artifact=artifact):
+                self.assertEqual(source_lines(artifact), 0)
+        self.assertEqual(source_lines('  ┌──────\n  │ 霧\n  │░░\nprint("error")'), 1)
+        mixed_c = " |_/|\n /___|\n*/\n#include <iostream>\nusing namespace std;\nint a[500];\nint i = 2, j = 2;"
+        self.assertEqual(source_lines(mixed_c), 4)
+        for cat in ('  /_/\\\n ( o.o )\n > ^ <', 'caption\n ╱╲_╱╲\n\n| ◉ ω ◉ |  WORD',
+                    '  /\\    /\\ hello\n  ( O_O )', ' /\\_/\\ \n / o O o \\ \n | ^__^ |', ' =^.^= '):
+            self.assertTrue(cat_motif(cat), cat)
+        self.assertFalse(cat_motif('   /\\\n  ( O )\n   ╲╱'))
+
     def test_artpack_viewport_follows_last_glyph_across_blank_rows_and_widths(self):
         artwork = "  界─\n     ! " + "\n" * 25
         view = SimpleNamespace(debug=False, active=True, visible=artwork, wanted=artwork,
@@ -306,6 +336,42 @@ class IntegrationTests(unittest.TestCase):
         self.assertEqual([record["turn"] for record in records], [1, 2])
         self.assertEqual(records[0]["text"], appearance)
         self.assertTrue(records[0]["diagnostics"]["raw completion"])
+
+    def test_brainrot_retries_source_and_steers_around_frequent_cats(self):
+        from neuralrot.artpack import FORM_SHAPES
+
+        cat = " /_/\\\n( o.o )\n > ^ <"
+        new_cat = "a caption\n  /\\_/\\\n ( 0_0 )\n   =v="
+        other_art = ("    >÷<\n ░▒░", "∫\n   +∞", " ~~\n:::::", "   μ\n╱╳╲", "   ╱△")
+        source = 'print("a picture would go here")'
+        self.server.responses.extend([[source], [cat], [other_art[0]], [new_cat], [cat], [new_cat],
+                                      *([text] for text in other_art[1:]), [cat]])
+        run = self.cli("--theme", "brainrot-maximum", "--headless", "--turns", "9")
+        archive = Archive(self.directory, load_settings())
+        records = list(archive.records(archive.summaries()[0]))
+        self.assertEqual(records[0]["diagnostics"]["source code"], 1)
+        self.assertEqual(records[3]["diagnostics"]["context reset"], "repeated cat motif")
+        self.assertEqual(records[3]["diagnostics"]["cat motif cooldown"], 1)
+        for record in records[3:7]:
+            self.assertEqual(record["diagnostics"]["generation mode"], "spontaneous")
+            self.assertTrue(record["input"].endswith(FORM_SHAPES))
+            self.assertNotIn("cat", record["input"])
+        self.assertEqual(records[8]["text"], cat)
+        self.assertNotIn("cat motif cooldown remaining", records[7]["diagnostics"])
+        self.assertNotIn(source, run.stdout)
+        self.assertEqual(run.stdout.count(cat + "\n\n"), 2)
+        self.assertEqual(len(self.server.payloads), 11)
+
+    def test_brainrot_reports_a_model_stuck_in_source_code(self):
+        from neuralrot.artpack import SOURCE_RETRY_LIMIT
+
+        self.server.responses.extend([['print("ASCII")']] * SOURCE_RETRY_LIMIT)
+        run = subprocess.run([*self.command, "--theme", "brainrot-maximum", "--headless", "--turns", "1"],
+                             capture_output=True, text=True, timeout=15)
+        self.assertEqual(run.returncode, 1)
+        self.assertEqual(run.stdout, "")
+        self.assertIn("repeatedly returned source code", run.stderr)
+        self.assertEqual(len(self.server.payloads), SOURCE_RETRY_LIMIT)
 
     def test_legacy_brainrot_tape_replays_and_resume_opens_an_artpack(self):
         from neuralrot.performances import local_record

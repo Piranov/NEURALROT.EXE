@@ -24,6 +24,8 @@ Screens are PNG exports of ANSI terminal cells captured in tmux. They show actua
 
 Run `./bin/neuralrot --theme brainrot-maximum`. The model draws the artifacts, and NEURALROT chooses the colors and placement. Most requests start fresh. Brief echoes use a word, a few marks, or a small drawing from the recent feed. Press `F` in the live view to clear that context. Use `--headless --turns 20` to sample a model in plain text.
 
+If a model sends a program for drawing the artwork, the feed asks for another piece. When the same pointed-ear face keeps returning, the feed spends a few turns exploring other shapes. An occasional cat can still get through.
+
 For an installed base model, save a small TOML file with these settings and select it with `--settings`. The model continues a raw prefix, sometimes seeded with a few generated marks or a scrap of previous artwork. The quality and style vary by model.
 
 ```toml
