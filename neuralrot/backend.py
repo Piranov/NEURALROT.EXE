@@ -169,7 +169,7 @@ class Ollama:
         finally:
             conn.close()
 
-    def respond(self, messages, role, labels, rejected, *, token_limit=None):
+    def respond(self, messages, role, labels, rejected, *, token_limit=None, raw_prompt=None):
         settings = self.settings
         self.stats = {}
         self.output_limited = False
@@ -189,7 +189,12 @@ class Ollama:
                 "repeat_penalty": settings.repeat_penalty,
             },
         }
-        if settings.format == "chat":
+        chat = settings.format == "chat" and raw_prompt is None
+        if raw_prompt is not None:
+            route = "/api/generate"
+            payload.update(prompt=raw_prompt, raw=True)
+            payload["options"]["stop"] = ["\n\n\n", "<|im_end|>", "<|endoftext|>"]
+        elif chat:
             route = "/api/chat"
             payload["messages"] = messages
         else:
@@ -205,7 +210,7 @@ class Ollama:
         with_stream = self.stream(route, payload, settings.timeout, tokens * 4 + 64)
         with closing(with_stream) as frames:
             for frame in frames:
-                if settings.format == "chat":
+                if chat:
                     message = frame.get("message", {})
                     fragment = message.get("content", "") if isinstance(message, dict) else None
                 else:

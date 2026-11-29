@@ -14,7 +14,7 @@ from .office import OfficeLedger, office_reply, valid_notice
 from .protocol import FORMATS
 from .rot import RotEngine
 from .settings import WINDOWS
-from .text import clean, complete_sentences, seal_signatures
+from .text import clean, complete_sentences, seal_signatures, text_art
 from .worlds import make_world
 
 ROLES = ("explorer", "system")
@@ -34,6 +34,12 @@ ASSISTANT_REFUSAL = re.compile(
     r"(?im)^\s*(?:i(?:'m| am) sorry[,\s]+(?:but\s+)?)?"
     r"i (?:can(?:not|'t)|will not|am unable to) [^\n]*"
     r"(?:community guidelines|ethical standards|content policy|inappropriate requests?)\b"
+)
+ART_REFUSAL = re.compile(
+    r"(?is)^\s*(?:i(?:'m| am) sorry[,!. ]*|i apologize[,!. ]*)?"
+    r"(?:but\s+)?i (?:can(?:not|'t)|(?:am|'m) (?:not able|unable) to)\b"
+    r"[^\n]{0,28}\b(?:draw|create|generate|interpret|produce|render)\b"
+    r"[^\n]{0,130}\b(?:ascii|unicode|artwork|art|symbols|images?)\b"
 )
 ASSISTANT_PHRASES = (
     "happy to help", "feel free to reach out", "how i can assist", "let me know how i can help",
@@ -233,7 +239,7 @@ class Dialogue:
 
 
 def generation(backend, messages, role, labels, rejected, seal, instructions, *,
-               finish_sentences=False, token_limit=None, raw_capture=None):
+               finish_sentences=False, token_limit=None, raw_capture=None, artwork=False, raw_prompt=None):
     """One producer per turn. A bounded mailbox applies backpressure."""
     inbox = queue.Queue(maxsize=32)
     stopped = threading.Event()
@@ -253,9 +259,20 @@ def generation(backend, messages, role, labels, rejected, seal, instructions, *,
             backend.ready()
             value = ""
             visible = ""
-            with closing(backend.respond(messages, role, labels, rejected, token_limit=token_limit)) as stream:
+            clipped = False
+            options = {"token_limit": token_limit}
+            if raw_prompt is not None:
+                options["raw_prompt"] = raw_prompt
+            with closing(backend.respond(messages, role, labels, rejected, **options)) as stream:
                 for fragment in stream:
+                    if stopped.is_set():
+                        return
+                    clipped = len(raw) + len(fragment) > MAX_REPLY
                     raw += fragment[: MAX_REPLY - len(raw)]
+                    if artwork:
+                        if clipped:
+                            break
+                        continue
                     value = FRAME_ECHO.sub("", clean(raw))
                     if issue := framing_issue(value, instructions):
                         post(("rejected", issue))
@@ -269,6 +286,18 @@ def generation(backend, messages, role, labels, rejected, seal, instructions, *,
                         visible = ready
                     if len(raw) >= MAX_REPLY:
                         break
+            if artwork:
+                limited = clipped or backend.output_limited
+                value = text_art(clean(raw), limited=limited)
+                if issue := framing_issue(value, instructions):
+                    post(("rejected", issue))
+                elif ART_REFUSAL.search(value):
+                    post(("rejected", "assistant reply"))
+                elif not value.strip():
+                    post(("rejected", "truncated artwork" if limited else "empty artwork"))
+                else:
+                    post(("trimmed" if limited else "done", value))
+                return
             value = value.strip()
             if finish_sentences and (len(raw) >= MAX_REPLY or backend.output_limited):
                 complete = complete_sentences(value)
@@ -293,12 +322,12 @@ def generation(backend, messages, role, labels, rejected, seal, instructions, *,
 
 
 def read_segment(backend, view, messages, labels, rejected, *, token_limit=None, role="system",
-                 finish_sentences=True, preview=None):
+                 finish_sentences=True, preview=None, artwork=False, raw_prompt=None):
     """Wait for an accepted segment while keeping the terminal responsive."""
     backend.start()
     inbox, stopped, worker = generation(
         backend, messages, role, labels, rejected, False, instruction_spans(messages[0]["content"]),
-        finish_sentences=finish_sentences, token_limit=token_limit,
+        finish_sentences=finish_sentences, token_limit=token_limit, artwork=artwork, raw_prompt=raw_prompt,
     )
     try:
         while True:

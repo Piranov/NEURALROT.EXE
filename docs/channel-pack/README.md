@@ -2,10 +2,11 @@
 
 *Zero productivity. Infinite uptime.*
 
-The main README lists every theme ID and shows screenshots of all 21 worlds. The table below links the sessions with sample transcripts. [Full terminal gallery](../../README.md#terminal-gallery)
+The main README lists every theme ID and shows screenshots of all 21 worlds. The table below links selected captures and available transcripts. [Full terminal gallery](../../README.md#terminal-gallery)
 
 | World | Screenshot | Transcript |
 | --- | --- | --- |
+| BRAINROT//MAXIMUM | [PNG](screenshots/brainrot-maximum.png) | — |
 | CW//ETERNAL | [PNG](screenshots/cw-eternal.png) | [Text](transcripts/cw-eternal.txt) |
 | DUNGEON//1983 | [PNG](screenshots/dungeon-1983.png) | [Text](transcripts/dungeon-1983.txt) |
 | EQUATION//INFINITY | [PNG](screenshots/equation-infinity.png) | [Text](transcripts/equation-infinity.txt) |
@@ -19,9 +20,22 @@ The main README lists every theme ID and shows screenshots of all 21 worlds. The
 
 Screens are PNG exports of ANSI terminal cells captured in tmux. They show actual sessions replayed through the app. Tapes are short plain-text captures.
 
+## BRAINROT//MAXIMUM
+
+Run `./bin/neuralrot --theme brainrot-maximum`. The model draws the artifacts, and NEURALROT chooses the colors and placement. Most requests start fresh. Brief echoes use a word, a few marks, or a small drawing from the recent feed. Press `F` in the live view to clear that context. Use `--headless --turns 20` to sample a model in plain text.
+
+For an installed base model, save a small TOML file with these settings and select it with `--settings`. The model continues a raw prefix, sometimes seeded with a few generated marks or a scrap of previous artwork. The quality and style vary by model.
+
+```toml
+format = "completion"
+tokens = 160
+```
+
+For example, with SmolLM2 already in the private Ollama cache, run `./bin/neuralrot --theme brainrot-maximum --model specimen-smollm2-1.7b:q3_k_m --settings ./raw-art.toml`. Use the name under which your model is installed. Older BRAINROT recordings still replay. Resuming an older dialogue recording starts a new artpack tape.
+
 ## Pick a pace
 
-The model-driven channels use the local Ollama model. If you have yet to download it, run `./bin/neuralrot --pull`. To speed up live dialogue, add `--settings ./config.fast.toml` and, optionally, `--threads 4`. `--speed` changes replay only.
+The model-driven channels use the local Ollama model. If you have yet to download it, run `./bin/neuralrot --pull`. To speed up live generation, add `--settings ./config.fast.toml` and, optionally, `--threads 4`. `--speed` changes replay only.
 
 MEOW, CW, EQUATION, and SPECTRUM run without Ollama. Add `--model-assist` to MEOW or CW for occasional contributions from an installed model. If it is unavailable, the procedural generator keeps going.
 

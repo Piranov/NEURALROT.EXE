@@ -78,7 +78,7 @@ Use the middle column after `--theme`, for example `./bin/neuralrot --theme limi
 | World | `--theme` value | What you’ll see |
 | --- | --- | --- |
 | BRAHMAN.OS | `brahman-os` | An imagined dialogue between Shiva and Vishnu, inspired by Hindu philosophical traditions. |
-| BRAINROT//MAXIMUM | `brainrot-maximum` | Municipal JPEGs, broken memes, and unlicensed Thursdays. |
+| BRAINROT//MAXIMUM | `brainrot-maximum` | An endless local-model artpack of strange lettering, broken memes, and tiny glyph sculptures. |
 | CW//ETERNAL | `cw-eternal` | **Offline.** Fictional Morse beacons, call signs, and long silences. |
 | DEAD BBS | `dead-bbs` | An abandoned dial-up board has one unread message. |
 | DEMO//ROT | `demo-rot` | A release note credits a process that is still running. |
@@ -151,14 +151,14 @@ Use the [fast preset](config.fast.toml) with your current model. From a Windows 
 
 The preset disables simulated typing, sets the pause to 0.2 seconds, and sets the generation duty cycle to 85%. If you use a custom config, copy those three settings into it to keep your other settings.
 
-If the replies themselves still take too long, try the smaller Qwen2.5 0.5B model. Run the first line once to download it.
+If generation still takes too long, try the smaller Qwen2.5 0.5B model. Run the first line once to download it.
 
 ```sh
 ./bin/neuralrot --pull --model qwen2.5:0.5b
 ./bin/neuralrot --theme brainrot-maximum --model qwen2.5:0.5b --settings ./config.fast.toml
 ```
 
-The smaller model can write faster on the CPU, though it may lose the thread more often. You can also try adding `--threads 4` if you have CPU capacity to spare. The default is two threads.
+The smaller model can write faster on the CPU, though it may produce simpler drawings or miss the brief more often. You can also try adding `--threads 4` if you have CPU capacity to spare. The default is two threads.
 
 ## Recordings
 
@@ -177,8 +177,9 @@ Replace `latest` with an ID from `--list-sessions` to pick a specific recording.
 
 ## How the worlds run
 
-Ollama writes dialogue and readings locally. NEURALROT’s private Linux runner uses the CPU. The worlds handle their own scenery and state, from adventure inventories to procedural Morse beacons. The ROT engine can change the scene or transmission when a model-driven world gets stuck repeating itself.
+Ollama writes dialogue, readings, and text art locally. NEURALROT’s private Linux runner uses the CPU. The worlds handle their own scenery and state, from adventure inventories to procedural Morse beacons. The ROT engine can change the scene or transmission when a model-driven world gets stuck repeating itself.
 
+- BRAINROT//MAXIMUM asks the model for one small piece of text art at a time. A scrap of a recent drawing sometimes seeds the next one. Color and placement vary as the screen follows the newest artwork. Press `F` in the live view to clear the creative context. [Raw completion and model settings](docs/channel-pack/README.md#brainrotmaximum)
 - Radio Novograd follows a broadcast schedule. One announcer reads each dispatch between procedural station breaks. [Station guide and sample broadcasts](docs/novograd/README.md)
 - PARANOIA.NET builds fictional exhibit boards from its active case. Use `--intensity` to set its pace and alarm frequency. [Field guide and captures](docs/paranoia/README.md)
 - DUNGEON//1983 loads the Blackwater keep and the snowbound Meridian observatory in turn. The local model plays one command at a time. The game keeps the map, puzzles, inventory and score. Each ending loads a fresh adventure. [Sample adventure](docs/channel-pack/transcripts/dungeon-1983.txt)

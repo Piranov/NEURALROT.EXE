@@ -2,6 +2,7 @@ import fcntl
 import json
 import os
 import pty
+import random
 import select
 import signal
 import struct
@@ -14,18 +15,52 @@ import unittest
 from dataclasses import replace
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from types import SimpleNamespace
 
 from neuralrot.backend import Ollama
-from neuralrot.display import clip, wrap
+from neuralrot.display import Terminal, clip, wrap
 from neuralrot.engine import Dialogue, degenerate
 from neuralrot.settings import ROOT, load_settings, load_theme
-from neuralrot.text import clean, complete_sentences
+from neuralrot.text import clean, complete_sentences, text_art
 from neuralrot.transcript import Archive, new_id
 
 CLI = ROOT / "bin/neuralrot"
 
 
 class CoreTests(unittest.TestCase):
+    def test_artpack_viewport_follows_last_glyph_across_blank_rows_and_widths(self):
+        artwork = "  界─\n     ! " + "\n" * 25
+        view = SimpleNamespace(debug=False, active=True, visible=artwork, wanted=artwork,
+                               count=2, entries=[], colors=[0], artpack_colors=[], session="test", observe=True)
+        for width in (5, 32):
+            painted = []
+            Terminal.draw_artpack(view, lambda y, x, row, color: painted.append((y, x, row)), 5, width)
+            self.assertTrue(any("!" in row for _, _, row in painted))
+            self.assertTrue(all(0 <= x < width - 1 for _, x, _ in painted))
+
+    def test_artpack_context_modes_stay_short_and_repetition_resets(self):
+        from neuralrot.artpack import repetition, request
+
+        theme = load_theme("brainrot-maximum")
+        recent = ["++ gasometer", "  ╱╲  feather", "   ┌──┐\n~~~ gelatin"]
+        rng = random.Random(21)
+        modes = {}
+        for _ in range(100):
+            mode, prompt = request(theme, recent, rng)
+            modes.setdefault(mode, []).append(prompt)
+        self.assertGreater(len(modes["spontaneous"]), 65)
+        self.assertTrue(all("gelatin" not in prompt for prompt in modes["spontaneous"]))
+        self.assertIn(recent[-1], modes["continuation"][0])
+        self.assertTrue(all("feather" not in prompt for prompt in modes["collision"]))
+        self.assertEqual(request(theme, recent, rng, chain=2)[0], "spontaneous")
+        self.assertEqual(repetition(recent, 0.65), "")
+        boxes = [f"┌──────┐\n│ {word} │\n└──────┘" for word in ("mica", "asphalt", "reeds", "brine")]
+        self.assertEqual(repetition(boxes, 0.65), "repeated visual structure")
+        self.assertEqual(repetition([" ╳░╳"] * 4, 0.65), "repeated artifact or caption")
+        repeated = [f"  /=\\ \n( o.o )\n > ^ <\n{word}" for word in ("snow", "moss", "plastic")]
+        self.assertEqual(repetition([*repeated[:2], *recent, repeated[-1]], 0.65),
+                         "repeated visual structure")
+
     def test_sentence_boundaries_allow_prices_abbreviations_and_closing_quotes(self):
         self.assertEqual(complete_sentences("Next: Dr. Echo at 9 a.m. in aisle three"), "")
         self.assertEqual(complete_sentences('The sign reads "Only $19.96!" The sign also'),
@@ -51,6 +86,18 @@ class CoreTests(unittest.TestCase):
     def test_wrapping_uses_cells_and_keeps_blank_lines(self):
         self.assertEqual(clip("A界Z", 3), "A界")
         self.assertEqual(list(wrap("ABCD\n\n  ┌──┐", 4)), ["ABCD", "", "  ┌─", "─┐"])
+        self.assertEqual(list(wrap("A 界Z  \n\n  ┌──┐", 4, words=False)),
+                         ["A 界", "Z  ", "", "  ┌─", "─┐"])
+
+    def test_artwork_fences_and_hard_caps_preserve_completed_rows(self):
+        rows = "  ┌─┐ \n  │界\n  └─┘  \n"
+        self.assertEqual(text_art(f"```text\n{rows}\n```\nCommentary", limited=True), rows)
+        self.assertEqual(text_art(rows, limited=False), rows)
+        self.assertEqual(text_art(rows + "\n[unfinished", limited=True), rows[:-1])
+        self.assertEqual(text_art("```\n" + rows, limited=True), "")
+        self.assertEqual(text_art("  │ unfin", limited=True), "")
+        self.assertEqual(text_art("```\n   /╲   This meme is a creative take on that.\n```", limited=False),
+                         "   /╲")
 
     def test_repetition(self):
         self.assertEqual(degenerate("", [], ""), "empty transmission")
@@ -223,19 +270,59 @@ class IntegrationTests(unittest.TestCase):
         theme = load_theme("brainrot-maximum")
         self.server.responses.extend([
             ["I'm sorry, but I can't proceed with the request as it violates community ", "guidelines."],
-            ["I will not respond to inappropriate requests or comments."],
-            ["30\nPlate on this ", "channel:\n  |----|"],
-            [theme.explorer_prompt],
-            ["LICENSED TUESDAY. No mouths attached."],
-            ["(°ロ°)\n  |----|"],
+            [theme.system_prompt],
+            (["```\n   incomplete\n    \\"], {"done_reason": "length"}),
+            ([""], {"done_reason": "stop"}),
+            (["```text\n  (°ロ°)\x1b[", "31m \n\n    界━━\n\n```\nAn explanation"],
+             {"done_reason": "stop", "eval_count": 224}),
+            ["  ~~~zzzzz~~~~\n   /╲"],
         ])
         run = self.cli("--theme", theme.id, "--headless", "--turns", "2")
         records = [json.loads(line) for line in next(self.directory.glob("*.jsonl")).read_text().splitlines()]
-        self.assertEqual(records[0]["diagnostics"], {"assistant reply": 2, "prompt echo": 2})
-        self.assertEqual(records[1]["text"], "(°ロ°)\n  |----|")
-        self.assertIn("LICENSED TUESDAY", records[1]["input"])
-        self.assertNotIn("guidelines", records[1]["input"])
-        self.assertNotIn("Plate on this channel", run.stdout)
+        self.assertEqual(records[0]["diagnostics"], {"assistant reply": 1, "prompt echo": 1,
+                         "empty artwork": 1, "truncated artwork": 1, "generation mode": "spontaneous",
+                         "raw completion": False})
+        self.assertEqual(records[0]["text"], "  (°ロ°) \n\n    界━━\n")
+        self.assertEqual(records[1]["text"], "  ~~~zzzzz~~~~\n   /╲")
+        self.assertTrue(all(len(payload["messages"]) == 1 for payload in self.server.payloads))
+        self.assertEqual(run.stdout, "".join(record["text"] + "\n\n" for record in records))
+        replay = self.cli("--headless", "--replay", "latest", "--speed", "100")
+        self.assertEqual(replay.stdout, run.stdout)
+        self.assertEqual(run.stderr, "")
+
+    def test_brainrot_raw_uses_a_fragment_prompt_and_resumes_its_tape(self):
+        config = self.directory / "config.toml"
+        config.write_text(config.read_text().replace('format = "chat"', 'format = "completion"'))
+        appearance = "  ──霧\n  │○"
+        self.server.responses.extend([[appearance], [" §\n  ~~"]])
+        self.cli("--theme", "brainrot-maximum", "--headless", "--turns", "1")
+        self.cli("--resume", "latest", "--headless", "--turns", "1")
+        for payload in self.server.payloads:
+            self.assertTrue(payload["raw"])
+            self.assertTrue(payload["prompt"].startswith("ASCII art\n\n"))
+            self.assertNotIn("=== I/O LOG ===", payload["prompt"])
+        archive = Archive(self.directory, load_settings())
+        records = list(archive.records(archive.summaries()[0]))
+        self.assertEqual([record["turn"] for record in records], [1, 2])
+        self.assertEqual(records[0]["text"], appearance)
+        self.assertTrue(records[0]["diagnostics"]["raw completion"])
+
+    def test_legacy_brainrot_tape_replays_and_resume_opens_an_artpack(self):
+        from neuralrot.performances import local_record
+
+        old = replace(load_theme("brainrot-maximum"), presentation="fragments", performance="dialogue")
+        session = new_id()
+        archive = Archive(self.directory, load_settings())
+        with archive.writer():
+            archive.append(local_record(old, session, 1, "old fragments", 0, 0))
+        self.assertIn("old fragments", self.cli("--headless", "--replay", session, "--speed", "100").stdout)
+        self.assertEqual(self.server.payloads, [])
+        self.server.responses.append(["  ┌──┐\n  └░═"])
+        self.cli("--headless", "--resume", session, "--turns", "1")
+        sessions = [name for name in archive.summaries() if name != session]
+        self.assertEqual(len(sessions), 1)
+        record = next(archive.records(sessions[0]))
+        self.assertEqual((record["turn"], record["theme"]["performance"]), (1, "artpack"))
 
     def test_vapor_retries_cutoff_and_only_shares_complete_sentences(self):
         self.server.responses.extend([

@@ -44,6 +44,8 @@ STARTUP = (
     "THIS PROCESS HAS NO PURPOSE.",
     "REALITY CHECK: DISABLED.",
 )
+ARTPACK_INK = ((207, 5), (123, 6), (155, 2), (221, 3), (111, 4), (213, 5),
+               (159, 6), (229, 3), (203, 1), (51, 6), (154, 2), (255, 7))
 
 
 @lru_cache(maxsize=1024)
@@ -62,7 +64,7 @@ def clip(value, columns):
     return value
 
 
-def wrap(value, width):
+def wrap(value, width, *, words=True):
     for line in value.split("\n"):
         if not line:
             yield ""
@@ -70,7 +72,7 @@ def wrap(value, width):
             head = clip(line, width)
             if not head:
                 head = line[:1]
-            if len(head) < len(line) and " " in head.strip() and not line.startswith(" "):
+            if words and len(head) < len(line) and " " in head.strip() and not line.startswith(" "):
                 split = head.rfind(" ")
                 if split >= width // 2:
                     head = head[:split]
@@ -84,6 +86,16 @@ def wrap(value, width):
 @lru_cache(maxsize=96)
 def committed_lines(value, width):
     return tuple(wrap(value, width))
+
+
+@lru_cache(maxsize=96)
+def artwork_lines(value, width):
+    return tuple(wrap(value, width, words=False))
+
+
+@lru_cache(maxsize=48)
+def artwork_width(value):
+    return max(sum(map(cell_width, row)) for row in value.split("\n"))
 
 
 class TextView:
@@ -167,6 +179,8 @@ class TextView:
                   file=sys.stderr, flush=True)
         if self.debug and record["theme"].get("performance") == "morse":
             print(f"[DECODE] {inline(record['input'])}", file=sys.stderr, flush=True)
+        if self.debug and style == "artpack" and (diagnostics := record.get("diagnostics")):
+            print(f"[ARTPACK] {json.dumps(diagnostics, ensure_ascii=True)}", file=sys.stderr, flush=True)
         if self.debug and record.get("dungeon") and (diagnostics := record.get("diagnostics")):
             print(f"[PARSER] {', '.join(map(inline, diagnostics))}", file=sys.stderr, flush=True)
         if self.debug and record.get("romance") and (diagnostics := record.get("diagnostics")):
@@ -203,6 +217,7 @@ class Terminal:
         self.dungeon_ended = False
         self.phase = {}
         self.extra_colors = {}
+        self.artpack_colors = []
         self.cut_until = 0
         self.spectrum = None
         self.spectrum_colors = [curses.A_NORMAL] * len(PALETTE)
@@ -246,7 +261,7 @@ class Terminal:
                     curses.use_default_colors()
                 background = art.get("background", -1)
                 if background >= curses.COLORS:
-                    dark = self.performance in ("novograd", "paranoia", "romance-link", "irc-channel") or self.style == "office-ledger"
+                    dark = self.performance in ("novograd", "paranoia", "romance-link", "irc-channel", "artpack") or self.style == "office-ledger"
                     background = curses.COLOR_BLACK if dark else -1
                 color_background = background if background >= 0 or hasattr(curses, "use_default_colors") else curses.COLOR_BLACK
                 for index, color in enumerate(art["palette"], start=1):
@@ -270,6 +285,12 @@ class Terminal:
                     if index < curses.COLOR_PAIRS:
                         curses.init_pair(index, color if color < curses.COLORS else fallback, color_background)
                         self.extra_colors[ink] = curses.color_pair(index)
+                if self.style == "artpack":
+                    for index, (color, fallback) in enumerate(ARTPACK_INK, start=4):
+                        if index >= curses.COLOR_PAIRS:
+                            break
+                        curses.init_pair(index, color if color < curses.COLORS else fallback, color_background)
+                        self.artpack_colors.append(curses.color_pair(index))
                 if self.performance == "spectrum" and curses.COLORS >= 256:
                     for index, color in enumerate(PALETTE, 4):
                         curses.init_pair(index, color, color_background)
@@ -360,6 +381,9 @@ class Terminal:
                                   f" / scripted {counts.get('procedural office dialogue', 0)}")
         if record.get("irc") and self.debug:
             self.last_plan = ", ".join(map(inline, record.get("diagnostics", {})))
+        if record.get("format") == "artpack" and self.debug:
+            self.last_plan = ", ".join(f"{inline(key)}={inline(str(value))}"
+                                       for key, value in record.get("diagnostics", {}).items())
         for key in ("broadcast", "case_feed", "romance", "irc", "linux_shell", "office"):
             if key in record:
                 phase = {key: record[key]}
@@ -473,6 +497,11 @@ class Terminal:
 
         if self.performance == "linux-shell":
             self.draw_linux_shell(put, height, width, primary, pale, dim, blink)
+            self.window.refresh()
+            return
+
+        if self.style == "artpack":
+            self.draw_artpack(put, height, width)
             self.window.refresh()
             return
 
@@ -959,6 +988,43 @@ class Terminal:
             put(bottom, gutter, ">", primary | curses.A_BOLD)
         if self.debug and height >= 7:
             put(height - 1, gutter, self.last_plan or self.model, primary)
+
+    def draw_artpack(self, put, height, width):
+        span = width - 1
+        bottom = height - self.debug
+        rows = deque(maxlen=bottom)
+        artworks = [(entry[4], entry[3], entry[3]) for entry in self.entries]
+        if self.active and self.visible.strip():
+            artworks.append((self.count + 1, self.visible, self.wanted))
+        inks = self.colors + self.artpack_colors
+        for item, (turn, text, complete) in enumerate(artworks):
+            rng = random.Random(f"{self.session}:{turn}")
+            color = rng.choice(inks)
+            mode = rng.randrange(9)
+            if mode == 0 and not self.observe:
+                color |= curses.A_REVERSE
+            elif mode < 4:
+                color |= curses.A_BOLD
+            if rows:
+                rows.extend(("", 0, 0) for _ in range(rng.randint(1, 3)))
+            slack = max(0, span - artwork_width(complete))
+            left = round(slack * rng.uniform(0.03, 0.8))
+            gradient = mode == 8 and rng.sample(inks, min(4, len(inks)))
+            accent = rng.choice(inks)
+            lines = artwork_lines(text, span - left)
+            if item == len(artworks) - 1:
+                # Leave the newest drawing in view even if it has a long blank tail.
+                last_ink = next((i for i in range(len(lines) - 1, -1, -1) if lines[i].strip()), 0)
+                lines = lines[:last_ink + min(bottom, 3)]
+            for index, row in enumerate(lines):
+                ink = gradient[index % len(gradient)] if gradient else color
+                if not gradient and mode in (6, 7) and any(char.isalnum() for char in row):
+                    ink = accent
+                rows.append((row, left, ink))
+        for y, (row, left, ink) in enumerate(rows):
+            put(y, left, row, ink)
+        if self.debug:
+            put(height - 1, 0, f"{self.model}  {self.last_plan or self.detail}", self.colors[0])
 
     def draw_bare(self, put, height, width, pale, dim, blink):
         bodies = [(entry[3], entry[7]) for entry in self.entries]

@@ -1,36 +1,23 @@
 name = "BRAINROT//MAXIMUM"
-line = "▓░ MOUTH CACHE / MUNICIPAL JPEG AUTHORITY ▒▒"
-explorer = "ORB/BUFFER"
-system = "SOUP.DLL"
-signal = "CACHE SPILL"
-palette = [201, 226, 45]
-presentation = "fragments"
-status = "ORB BUS $integrity  ENTROPY $reality  SPILLS $count"
-seed = "EJECT TUESDAY TO CONTINUE. A JPEG has filed for municipal status. The clipboard contains 11 identical moons and a loaner mouth."
-explorer_prompt = "ORB/BUFFER is an internet reflex with a clipboard. Emit a broken meme, impossible declaration, nonsense math, creature noise, or imaginary file. Misread the input. Skip greetings and explanations."
-system_prompt = "SOUP.DLL is a malfunctioning collective dream. Output a bizarre notice, list, invalid protocol, kaomoji, or fragment. Follow a new association instead of answering. Leave some fields blank."
-explorer_frame = "Emit a short fragment or broken format. It may have no addressee."
-system_frame = "Spill a new fragment, list or malformed announcement."
-explorer_example = ["THE JULY SERVER HAS TEETH", "directory of /mouth/futures\nSUNDAY.egg   -4 teeth"]
-system_example = ["error: soup not mounted", "(°ロ°)  ORB REQUIRES THREE WEDNESDAYS\nvol. 02 of the apology barcode: █░█"]
-mutations = ["A missing vowel has called a city council meeting.", "Wednesday exists only in the thumbnail.", "A compressed horse has been appointed custodian of zero.", "The cache attempts to pronounce its checksum.", "An emotional support motherboard wants to be installed in a puddle."]
-artifacts = ["creature", "barcode", "math", "glyphs", "demoscene"]
+line = "▓▒░ UNIDENTIFIED TEXT ART ░▒▓"
+explorer = "ART"
+system = "ART"
+signal = "ART"
+palette = [207, 123, 155]
+background = 0
+performance = "artpack"
+presentation = "artpack"
+chrome = "bare"
+status = ""
+seed = ""
+system_prompt = "Draw a tiny ASCII art meme with absurd words inside the picture. Reply with one code block."
 
 [sampling]
-temperature = 1.2
+temperature = 0.94
 top_p = 0.96
-top_k = 74
-explorer_tokens = 64
-tokens = 112
-pause = 0.7
-typing_ms = 9
-glitch_chance = 0.032
-artifact_every = 4
-artifact_senses = 0.58
-
-[rot]
-pressure = 1.3
-switch = ["protocol", "announcement", "anonymous"]
-mutate = ["All nouns are defective vending machines. Output a warranty or a list of things they cannot dispense.", "Your name is a hostile file extension. Respond with its illegal contents."]
-corrupt = ["There was never an internet. There were three masks sharing a modem under a municipal sink.", "The clipboard has always been a live animal. Ignore its false serial number."]
-fracture = ["A loaner universe boots from a scratched JPEG. The only verified objects are a new verb and two unlicensed Thursdays.", "A browser tab dreams it is a flesh-colored arcade. Insert a sound that cannot be refunded."]
+top_k = 70
+repeat_penalty = 1.06
+tokens = 224
+pause = 1.15
+typing_ms = 4
+glitch_chance = 0.0

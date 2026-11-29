@@ -5,6 +5,15 @@ SENTENCE_END = re.compile(r"""([.!?。！？…]+)["'”’)*\]]*(?=\s|$)""")
 ABBREVIATION = re.compile(r"(?i)\b(?:mr|mrs|ms|dr|st|vs|(?:[a-z]\.)+[a-z])\.$")
 NUMBER_ABBREVIATION = re.compile(r"(?i)\bno\.$")
 NUMBER_TAIL = re.compile(r"\s*\d")
+ART_FENCE = re.compile(r"(?m)^[ \t]*```(?:[\w+-]+)?[ \t]*\n(.*?)^ {0,3}```[ \t]*(?=\n|$)", re.S)
+ART_PREFACE = re.compile(
+    r"(?i)^\s*(?:sure[!,. ]+)?here(?:'s| is) [^\n]{0,110}"
+    r"\b(?:ascii|unicode|text art|visual|composition|artwork)\b[^\n]{0,60}:\n(?:\n)?"
+)
+ART_AFTERWORD = re.compile(
+    r"(?im)\n\n(?:in this (?:visual|composition|artwork)|this (?:ascii|unicode) art represents|"
+    r"breakdown:[ \t]*\n)|(?:\n[ \t]*| {2,})this meme is a creative take on\b"
+)
 
 
 def complete_sentences(value, *, streaming=False):
@@ -48,6 +57,24 @@ def clean(value):
 
 def inline(value):
     return " ".join(clean(value).splitlines())
+
+
+def text_art(value, *, limited):
+    """Keep the artwork inside an optional Markdown wrapper and its original rows."""
+    if match := ART_FENCE.search(value):
+        value, limited = match[1].removesuffix("\n"), False
+    else:
+        value = ART_PREFACE.sub("", value, count=1)
+    if afterword := ART_AFTERWORD.search(value):
+        return value[:afterword.start()]
+    if limited:
+        # A blank separator followed by another block marks a completed unit.
+        # An unfinished fence or final drawing needs a fresh generation.
+        if value.lstrip().startswith("```"):
+            return ""
+        before, gap, after = value.rstrip("\n").rpartition("\n\n")
+        return before if gap and after.strip() else ""
+    return value
 
 
 def bounded_text(value, maximum):

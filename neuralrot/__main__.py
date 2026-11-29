@@ -12,6 +12,7 @@ from contextlib import closing
 from dataclasses import replace
 from pathlib import Path
 
+from .artpack import artpack_live
 from .backend import BackendError, ModelMissing, Ollama, ServerUnavailable
 from .display import with_terminal
 from .dungeon_live import dungeon_live
@@ -135,11 +136,13 @@ def run_session(theme, settings, archive, session, retained, args):
             view.seek(retained[0]["turn"] - 1)
             for record in retained:
                 view.commit(record)
-        elif not view.interactive and (args.debug or theme.presentation != "office-ledger" and theme.performance not in ("morse", "equations", "cats", "lost-adventure", "romance-link", "irc-channel", "linux-shell")):
+        elif not view.interactive and (args.debug or theme.presentation != "office-ledger" and theme.performance not in ("morse", "equations", "cats", "lost-adventure", "romance-link", "irc-channel", "linux-shell", "artpack")):
             details = f" / {archived_model}" if args.debug else ""
             print(f"NEURALROT.EXE {inline(theme.name)} / {session}{details}", file=sys.stderr, flush=True)
         if theme.performance == "spectrum":
             return spectrum_live(theme, settings, archive, view, session, args.turns, last, deadline)
+        if theme.performance == "artpack":
+            return artpack_live(theme, settings, backend, archive, view, session, args.turns, retained, deadline)
         if theme.performance == "dream-adventure":
             return quest_live(theme, settings, backend, archive, view, session, args.turns, retained, deadline)
         if theme.performance == "lost-adventure":
@@ -275,9 +278,9 @@ def main():
                          "linux-shell": "linux_shell"}.get(theme.performance)
             if theme.presentation == "office-ledger":
                 scene_key = "office"
-            legacy_quest = (retained and theme.performance == "dream-adventure"
-                            and retained[-1]["theme"].get("performance") != "dream-adventure")
-            if legacy_quest or (retained and scene_key and not retained[-1].get(scene_key)):
+            legacy = (retained and theme.performance in ("dream-adventure", "artpack")
+                      and retained[-1]["theme"].get("performance") != theme.performance)
+            if legacy or (retained and scene_key and not retained[-1].get(scene_key)):
                 if args.debug:
                     print(f"{theme.name}: starting a new session from the legacy recording", file=sys.stderr)
                 session, retained = new_id(), []
