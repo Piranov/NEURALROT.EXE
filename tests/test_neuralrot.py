@@ -452,7 +452,7 @@ class IntegrationTests(unittest.TestCase):
         self.server.responses.extend([
             ([first[:17], first[17:], " And when you"], {"done_reason": "length"}),
             [first],
-            (["Stay"], {"done_reason": "stop", "eval_count": 96}),
+            (["Stay"], {"done_reason": "stop", "eval_count": 68}),
             ["I want your firmware beside mine."],
             ["…"],
         ])

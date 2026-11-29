@@ -46,7 +46,7 @@ The game resolves every command before writing its response. The model sees the 
 
 Run `./bin/neuralrot --theme hot-plug` after installing Ollama and downloading the model. Each session draws two machines from 18 real computer models and configurations. Their names appear above each message. An Elektronika BK-0010 might find itself talking to a Ryzen workstation. Both models of computer, including their storage, sound, cooling, and operating systems, go into the local model's context.
 
-The machines keep a short window of chat and a few shared memories. The relay occasionally recovers a letter, reports an outage, or finds a strange attachment. The computers decide where to take it. Press **F** to introduce a fresh relay event. `--no-art` hides the plates, and `--observe` holds their animation still.
+Each computer sees the latest incoming message and both machines’ specifications. The relay occasionally recovers a letter, reports an outage, or finds a strange attachment. When the conversation gets stuck in pep talks or repeated farewells, the machines start a fresh exchange with their identities and relay memories intact. Press **F** to introduce a fresh relay event. `--no-art` hides the plates, and `--observe` holds their animation still.
 
 | `--romance-intensity` | Tone |
 | --- | --- |

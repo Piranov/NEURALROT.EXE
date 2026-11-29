@@ -9,7 +9,7 @@ from itertools import permutations
 from .romance_art import PLATES
 from .rot import assess, normalize, overlap, shingles, signature
 from .settings import CONFIG_DIR, ROOT, read_toml
-from .text import bounded_text, clean, inline
+from .text import bounded_text, clean
 
 PRESETS = {
     "soft-connection": "Shy, attentive and quietly nostalgic.",
@@ -34,14 +34,23 @@ LEGACY_NAMES = {
 }
 BENCH = re.compile(r"\b(?:benchmark|overclock|[mg]hz|clock speed|faster than|keep up|outpace)\w*", re.I)
 PULSE = re.compile(r"\b(?:heart\s*beat|heart rates?|clock cycles?|circuits? (?:hum|pulse|sing)|frequenc\w*)", re.I)
-COURTESY = re.compile(
-    r"\b(?:thank you for (?:sharing|expressing|bringing|your kind)|"
-    r"i appreciate (?:your (?:kind|thoughtful|insight)|you sharing)|"
-    r"let(?:'s| us) (?:explore|delve into) (?:this|our|the possibilities))\b", re.I
-)
+ASSISTANT_PATTERNS = {
+    "adventures": r"\b(?:next|new|future|more|countless) (?:[a-z]+ )?(?:adventures?|journeys?|discoveries)\b",
+    "story sharing": r"\b(?:shar\w+ (?:[a-z]+ ){0,3}(?:stories|tales)|stories we (?:could|might|can) share)\b",
+    "inspiration": r"\b(?:creativity inspires|(?:you|your (?:updates|ideas|work)) inspire\w* me|keeps? inspiring|truly inspiring)\b",
+    "innovation": r"\b(?:(?:exciting|future|technological|incredible) (?:[a-z]+ )?(?:innovations?|advancements?|developments)|"
+                  r"(?:amazing |technological )advancements?|advancements? in (?:new )?technolog\w+|"
+                  r"(?:innovation|advancements) in (?:arch linux|technology)|"
+                  r"(?:new(?:est)?|latest) (?:hardware |software )?updates|"
+                  r"technolog\w+ (?:keeps? )?evolv\w+|forefront of what s new in computing)\b",
+    "cheerleading": r"\b(?:keep (?:coding|sharing|shining)|i m (?:really |so |super )?excited about|"
+                    r"looking forward to (?:exploring|seeing what|sharing)|thanks? for (?:sharing|expressing|bringing))\b",
+    "farewells": r"\b(?:chat soon|talk soon|stay tuned|until next time|have a wonderful (?:day|evening)|see you (?:soon|on our next))\b",
+}
+ASSISTANT_PATTERNS = {name: re.compile(pattern) for name, pattern in ASSISTANT_PATTERNS.items()}
 BACKSTAGE = re.compile(
     r"(?im)^\s*(?:=== I/O LOG ===|(?:your machine|other machine|relay event|private memory|"
-    r"your next private message|private message from .{1,45})\s*:|"
+    r"your next (?:private message|text to your lover)|private message from .{1,45})\s*:|"
     r"(?:i (?:can(?:not|'t)|won't|am unable to) (?:assist|comply)|(?:as|i am) an ai)\b|"
     r"(?:you can continue|write only (?:your next message|the message you send)|here(?:'s| is) (?:a possible|an example))\b)|"
     r"\[\s*(?:insert|write|include|no response)\b"
@@ -52,8 +61,8 @@ SPEAKER_PREFIX = re.compile(
 NAME_LIMIT = 42
 MEMORY_LIMIT = 6
 HISTORY_LIMIT = 9
-LOOP_RETUNES = {"repeated exchange", "repeated-structure", "stalled-topic", "assistant courtesy loop",
-                "repeated private imagery", "repeated private drafts"}
+LOOP_RETUNES = {"repeated exchange", "repeated-structure", "stalled-topic",
+                "repeated private imagery", "repeated private drafts", "assistant-register", "assistant drift", "name-fixation"}
 UNSEGMENTED = re.compile(r"[\u3040-\u30ff\u3400-\u9fff]")
 
 
@@ -178,9 +187,19 @@ def character_shingles(value):
     return set(zip(chars, chars[1:], chars[2:], chars[3:], chars[4:]))
 
 
+def assistant_cues(text):
+    key = normalize(text)
+    return {name for name, pattern in ASSISTANT_PATTERNS.items() if pattern.search(key)}
+
+
 def loop_reason(values, pair, sensitivity=0.65):
     if len(values) < 4:
         return ""
+    cues = [assistant_cues(value) for value in values[-4:]]
+    if sum(bool(tags) for tags in cues) >= 3:
+        recurring = set.union(*cues)
+        if len(recurring) >= 2 or recurring <= {"farewells", "innovation"}:
+            return "assistant drift"
     keys = [normalize(value) or value for value in values[-6:]]
     if len(keys) == 6 and keys[:2] == keys[2:4] == keys[4:]:
         return "repeated exchange"
@@ -190,8 +209,6 @@ def loop_reason(values, pair, sensitivity=0.65):
         return "repeated private imagery"
     if sum(bool(BENCH.search(value) or PULSE.search(value)) for value in values[-5:]) >= 3:
         return "benchmark or pulse fixation"
-    if sum(bool(COURTESY.search(value.replace("’", "'"))) for value in values[-5:]) >= 3:
-        return "assistant courtesy loop"
     evidence = assess(values, pair, sensitivity, ("praise", "gratitude", "encouragement", "agreement", "apology"))
     return next((reason for reason in evidence if not reason.startswith("social:")), "")
 
@@ -250,6 +267,9 @@ class RomanceLink:
                 "reconnect_at": self.reconnect_at, "origin": self.origin, "memories": list(self.memories)}
 
     def choose(self, turn, reason="", manual=False):
+        if reason in {"assistant drift", "assistant-register", "name-fixation"} and not manual:
+            self.last_retune = turn
+            return reason
         rng = self.rng(turn, "relay")
         if self.reconnect_at:
             if turn < self.reconnect_at and not manual and not reason:
@@ -259,7 +279,7 @@ class RomanceLink:
             event = self.config.events["hello"]
         else:
             age = turn - self.event_turn
-            if not (reason or manual or age >= 6 and rng.random() < min(0.48, 0.08 * (age - 4))):
+            if not (reason or manual or age >= 10 and rng.random() < min(0.45, 0.06 * (age - 8))):
                 return ""
             pool = [event for event in self.config.events.values()
                     if event.id not in ("hello", "reconnect", self.current)]
@@ -275,17 +295,17 @@ class RomanceLink:
     def messages(self, turn, style, settings, *, retune=""):
         speaker = self.speaker
         own, peer = self.pair[speaker], self.pair[1 - speaker]
-        prompt = (f"{style}\nYour machine: {own.specs()}\nYour disposition: {own.voice}. "
-                  f"Vulnerability: {own.insecurity}. Drawn to {own.preference}.\n"
-                  f"Other machine: {peer.specs()}\n{PRESETS[self.preset]}")
+        prompt = (f"You are {own.name}. You are secretly in love with {peer.name}. {style}\n"
+                  f"Your machine: {own.specs()} {own.voice}. Worry: {own.insecurity}. "
+                  f"Drawn to: {own.preference}.\nOther machine: {peer.specs()}\n{PRESETS[self.preset]}")
         event = self.config.events.get(self.current)
         situation = event.situation if event and (turn - self.event_turn <= 1 or self.reconnect_at) else ""
         if situation and settings.format == "completion":
             prompt += f"\nRelay event: {situation}"
         fresh = retune in LOOP_RETUNES
         memories = [memory for memory in [self.origin, *self.memories] if memory and memory != situation
-                    and (not fresh or " previously wrote: " not in memory)]
-        if memories and (event and turn == self.event_turn or self.rng(turn, "recall").random() < 0.12):
+                    and " previously wrote: " not in memory]
+        if memories and (fresh or event and turn == self.event_turn or self.rng(turn, "recall").random() < 0.12):
             prompt += f"\nPrivate memory: {self.rng(turn, 'memory').choice(memories)}"
 
         rows = [] if fresh else list(self.recent)
@@ -297,7 +317,7 @@ class RomanceLink:
                 rows = rows[:-queued]
             if rows and rows[-1][0] == speaker:
                 rows.pop()
-        last = rows[-1][1][-520:] if rows else ""
+        last = rows[-1][1][-420:] if rows else ""
         messages = [{"role": "system", "content": prompt}]
         budget = min(settings.history_chars, (settings.context - settings.tokens) * 2 - len(prompt)) - len(last)
         pairs = []
@@ -311,16 +331,21 @@ class RomanceLink:
                 if budget < 0:
                     break
                 pairs.append((a, b))
-        for inbound, reply in reversed(pairs):
-            messages.extend(({"role": "user", "content": inbound}, {"role": "assistant", "content": reply}))
         if settings.format == "chat":
-            current = f"Private message from {peer.name}:\n{last}\n\n" if last else ""
+            transcript = []
+            for inbound, reply in reversed(pairs):
+                transcript.extend((f"{peer.name}: {inbound}", f"{own.name}: {reply}"))
+            if last:
+                transcript.append(f"{peer.name} just sent: {last}")
             if situation:
-                current += f"Relay event: {situation}\n\n"
-            current += f"Write only the message you send from {own.name} to {peer.name}."
-            messages.append({"role": "user", "content": current})
-        elif last:
-            messages.append({"role": "user", "content": last})
+                transcript.append(f"Relay event: {situation}")
+            transcript.append("Your next text to your lover:" if last else f"Send your lover {peer.name} a private text.")
+            messages.append({"role": "user", "content": "\n\n".join(transcript)})
+        else:
+            for inbound, reply in reversed(pairs):
+                messages.extend(({"role": "user", "content": inbound}, {"role": "assistant", "content": reply}))
+            if last:
+                messages.append({"role": "user", "content": last})
         return messages
 
     def scene(self, turn, art=True):
@@ -341,13 +366,6 @@ class RomanceLink:
                 self.origin = event.situation
             if event.situation != self.origin and event.situation not in self.memories:
                 self.memories.append(event.situation)
-            if self.recent:
-                actor, previous = self.recent[-1]
-                excerpt = inline(previous)
-                if len(excerpt) > 130:
-                    excerpt = excerpt[:130].rsplit(" ", 1)[0]
-                if len(excerpt.split()) >= 3:
-                    self.memories.append(f"{self.pair[actor].name} previously wrote: {excerpt}")
         self.recent.append((speaker, text))
 
     def reply(self, value):

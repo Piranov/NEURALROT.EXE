@@ -56,7 +56,13 @@ class RomanceTests(unittest.TestCase):
                 self.assertIn(value, context[0]["content"])
         self.assertIn("extravagantly devoted", context[0]["content"])
         self.assertIn(messages[-1], context[-1]["content"])
-        self.assertEqual([message["content"] for message in context[1:-1]], messages[:2])
+        self.assertEqual([message["role"] for message in context], ["system", "user"])
+        self.assertNotIn(messages[1], context[-1]["content"])
+        self.assertIn("secretly in love", context[0]["content"])
+        with_history = load_settings(theme_defaults=self.theme.sampling, history_pairs=1, format="chat")
+        quoted = link.messages(4, self.theme.system_prompt, with_history)
+        self.assertEqual([message["role"] for message in quoted], ["system", "user"])
+        self.assertIn(messages[1], quoted[-1]["content"])
         self.assertEqual(link.choose(4, manual=True), "manual retune")
         retuned = link.messages(4, self.theme.system_prompt, self.settings, retune="manual retune")
         self.assertIn(self.line.events[link.current].situation, retuned[-1]["content"])
@@ -124,6 +130,38 @@ class RomanceTests(unittest.TestCase):
                      "You make my voltage regulator nervous when you ask me to stay.",
                      "It was a repair dongle. I'd never give anyone else the good SCSI cable."]
         self.assertEqual(loop_reason(affection, ("Macintosh SE/30", "Commodore 64")), "")
+
+    def test_assistant_drift_cuts_contaminated_history_without_forcing_an_event(self):
+        posts = [
+            "Your creativity inspires me. Let's share stories together!",
+            "I can't wait for our next journey and exciting discoveries.",
+            "Keep sharing! Looking forward to more adventures. Chat soon!",
+            "Your exciting innovations make me want to catch up. Chat soon!",
+        ]
+        self.assertEqual(loop_reason(posts, ()), "assistant drift")
+        polite = ["Tell me about the latest updates.", "It's exciting when technology evolves.",
+                  "I'm at the forefront of what's new in computing.", "The latest hardware updates are amazing."]
+        self.assertEqual(loop_reason(polite, ()), "assistant drift")
+        affectionate = ["I miss the heat from your fan.", "Stay until my drive spins down.",
+                        "I want to hear you read that file.", "Take me with you on your next adventure."]
+        self.assertFalse(loop_reason(affectionate, ()))
+        link = RomanceLink(self.line, "clean-connection")
+        link.choose(1)
+        for turn, post in enumerate(posts, 1):
+            link.accept(post, turn)
+        link.memories.append("Riven previously wrote: Looking forward to another adventure!")
+        fact = "The relay held their messages until midnight."
+        link.memories.append(fact)
+        current = link.current
+        reason = link.choose(5, loop_reason(posts, link.labels))
+        self.assertEqual((link.current, link.last_retune), (current, 5))
+        prompt = link.messages(5, self.theme.explorer_prompt, self.settings, retune=reason)
+        self.assertFalse(any(post in str(prompt) for post in posts))
+        self.assertNotIn("Riven", str(prompt))
+        self.assertIn("secretly in love", prompt[0]["content"])
+        self.assertIn(fact, link.memories)
+        self.assertIn("Private memory:", prompt[0]["content"])
+        self.assertEqual(len(link.recent), 4)
 
     def test_unsegmented_repetition_gets_a_fresh_event_without_the_stuck_reply(self):
         base = "每次通过电子邮件遇见你时让我感到惊喜和温暖这些小小的通信让我们紧密相连"
